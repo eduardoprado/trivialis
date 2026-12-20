@@ -5,6 +5,13 @@ export type Team = {
   name: string
 }
 
+/** Cronômetro da pergunta atual. Rodando: endsAt marca quando acaba. Pausado: endsAt é null. */
+export type TimerState = {
+  questionId: string
+  remainingMs: number
+  endsAt: number | null
+}
+
 export type Game = {
   /** Cópia do quiz no início da partida: editar o quiz depois não muda o jogo em andamento. */
   quiz: Quiz
@@ -15,11 +22,14 @@ export type Game = {
   correct: Record<string, string[]>
   finished: boolean
   startedAt: number
+  timer: TimerState | null
 }
 
 export type Standing = {
   team: Team
   score: number
   hits: number
+  /** Pontos em cada seção, na ordem do quiz. */
+  bySection: number[]
   position: number
 }

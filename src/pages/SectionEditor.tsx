@@ -1,0 +1,149 @@
+import { questionTimeLimit, sectionName, sectionTimeLimit } from '../quiz/structure'
+import type { Question, QuestionKind, Quiz, Section, TimeLimit } from '../quiz/types'
+import type { QuizValidation } from '../quiz/validation'
+import QuestionEditor from './QuestionEditor'
+import TimeLimitField from './TimeLimitField'
+
+type Props = {
+  quiz: Quiz
+  section: Section
+  index: number
+  /** Quantas perguntas vêm antes desta seção, para numerar no quiz inteiro. */
+  offset: number
+  problems: QuizValidation | null
+  onChange: (section: Section) => void
+  onMove: (direction: -1 | 1) => void
+  onRemove: () => void
+  onAddQuestion: (kind: QuestionKind) => void
+  onMoveQuestion: (questionIndex: number, direction: -1 | 1) => void
+  onDuplicateQuestion: (questionIndex: number) => void
+  onRemoveQuestion: (questionIndex: number) => void
+}
+
+export default function SectionEditor({
+  quiz,
+  section,
+  index,
+  offset,
+  problems,
+  onChange,
+  onMove,
+  onRemove,
+  onAddQuestion,
+  onMoveQuestion,
+  onDuplicateQuestion,
+  onRemoveQuestion,
+}: Props) {
+  const isFirst = index === 0
+  const isLast = index === quiz.sections.length - 1
+  const limit = sectionTimeLimit(quiz, section)
+  const overrides = section.questions.filter((question) => question.timeLimit !== 'inherit').length
+  const sectionProblems = problems?.sections[section.id]
+  const titleId = `section-${section.id}-title`
+
+  function setQuestion(questionIndex: number, question: Question) {
+    onChange({ ...section, questions: section.questions.map((q, i) => (i === questionIndex ? question : q)) })
+  }
+
+  function setTimeLimit(timeLimit: TimeLimit) {
+    onChange({ ...section, timeLimit })
+  }
+
+  const totalQuestions = quiz.sections.reduce((sum, s) => sum + s.questions.length, 0)
+
+  return (
+    <section className={`section${sectionProblems ? ' has-problems' : ''}`} aria-labelledby={titleId}>
+      <header className="section-header">
+        <h2 id={titleId}>{sectionName(section, index)}</h2>
+        <div className="actions compact">
+          <button type="button" className="button ghost" onClick={() => onMove(-1)} disabled={isFirst} aria-label="Mover seção para cima">
+            ↑
+          </button>
+          <button type="button" className="button ghost" onClick={() => onMove(1)} disabled={isLast} aria-label="Mover seção para baixo">
+            ↓
+          </button>
+          <button type="button" className="button ghost danger" onClick={onRemove} disabled={quiz.sections.length === 1}>
+            Remover seção
+          </button>
+        </div>
+      </header>
+
+      <div className="section-settings">
+        <label className="field">
+          <span>Tema da seção</span>
+          <input
+            type="text"
+            value={section.title}
+            placeholder={`Ex.: Cinema, Geografia, Rodada relâmpago (sem nome: "Seção ${index + 1}")`}
+            onChange={(event) => onChange({ ...section, title: event.target.value })}
+          />
+        </label>
+        <TimeLimitField
+          label="Cronômetro da seção"
+          value={section.timeLimit}
+          inherited={{ from: 'ao quiz', limit: quiz.timeLimit === 'none' ? null : quiz.timeLimit }}
+          onChange={setTimeLimit}
+        />
+      </div>
+      {overrides > 0 && (
+        <p className="section-note muted">
+          {overrides === 1 ? '1 pergunta tem' : `${overrides} perguntas têm`} cronômetro próprio.{' '}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() =>
+              onChange({ ...section, questions: section.questions.map((q) => ({ ...q, timeLimit: 'inherit' as const })) })
+            }
+          >
+            Usar o da seção em todas
+          </button>
+        </p>
+      )}
+
+      {sectionProblems && (
+        <ul className="problems" role="alert">
+          {sectionProblems.map((problem) => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="questions">
+        {section.questions.map((question, questionIndex) => (
+          <QuestionEditor
+            key={question.id}
+            question={question}
+            number={offset + questionIndex + 1}
+            canMoveUp={!(isFirst && questionIndex === 0)}
+            canMoveDown={!(isLast && questionIndex === section.questions.length - 1)}
+            canRemove={totalQuestions > 1}
+            sectionLimit={limit}
+            problems={problems?.questions[question.id]}
+            onChange={(updated) => setQuestion(questionIndex, updated)}
+            onMove={(direction) => onMoveQuestion(questionIndex, direction)}
+            onDuplicate={() => onDuplicateQuestion(questionIndex)}
+            onRemove={() => onRemoveQuestion(questionIndex)}
+          />
+        ))}
+      </div>
+
+      <div className="add-question">
+        <button type="button" className="button" onClick={() => onAddQuestion('multiple')}>
+          + Múltipla escolha
+        </button>
+        <button type="button" className="button" onClick={() => onAddQuestion('open')}>
+          + Resposta aberta
+        </button>
+      </div>
+      <p className="muted section-summary">
+        {section.questions.length} {section.questions.length === 1 ? 'pergunta' : 'perguntas'} nesta seção
+        {section.questions.length > 0 &&
+          ` · ${
+            section.questions.every((q) => questionTimeLimit(quiz, section, q) === null)
+              ? 'sem cronômetro'
+              : 'com cronômetro'
+          }`}
+      </p>
+    </section>
+  )
+}

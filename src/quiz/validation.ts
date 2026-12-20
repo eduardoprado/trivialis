@@ -1,5 +1,13 @@
-import type { Question, Quiz } from './types'
-import { MAX_OPTIONS, MIN_OPTIONS } from './types'
+import type { Question, Quiz, TimeLimit } from './types'
+import { MAX_OPTIONS, MAX_TIME, MIN_OPTIONS, MIN_TIME } from './types'
+
+export function validateTimeLimit(limit: TimeLimit): string | null {
+  if (typeof limit !== 'number') return null
+  if (!Number.isInteger(limit) || limit < MIN_TIME || limit > MAX_TIME) {
+    return `O cronômetro precisa ter entre ${MIN_TIME} segundos e ${MAX_TIME / 60} minutos, em segundos inteiros.`
+  }
+  return null
+}
 
 export function validateQuestion(question: Question): string[] {
   const problems: string[] = []
@@ -7,6 +15,8 @@ export function validateQuestion(question: Question): string[] {
   if (!Number.isInteger(question.points) || question.points < 1) {
     problems.push('A pontuação precisa ser um número inteiro maior que zero.')
   }
+  const time = validateTimeLimit(question.timeLimit)
+  if (time) problems.push(time)
   if (question.kind === 'multiple') {
     const filled = question.options.filter((option) => option.trim())
     if (question.options.length < MIN_OPTIONS || question.options.length > MAX_OPTIONS) {
@@ -26,6 +36,7 @@ export function validateQuestion(question: Question): string[] {
 
 export type QuizValidation = {
   quiz: string[]
+  sections: Record<string, string[]>
   questions: Record<string, string[]>
   ok: boolean
 }
@@ -33,16 +44,24 @@ export type QuizValidation = {
 export function validateQuiz(quiz: Quiz): QuizValidation {
   const quizProblems: string[] = []
   if (!quiz.title.trim()) quizProblems.push('Dê um título ao quiz.')
-  if (quiz.questions.length === 0) quizProblems.push('Adicione pelo menos uma pergunta.')
+  if (quiz.sections.length === 0) quizProblems.push('Adicione pelo menos uma seção.')
+  const quizTime = validateTimeLimit(quiz.timeLimit)
+  if (quizTime) quizProblems.push(quizTime)
 
+  const sections: Record<string, string[]> = {}
   const questions: Record<string, string[]> = {}
-  let ok = quizProblems.length === 0
-  for (const question of quiz.questions) {
-    const problems = validateQuestion(question)
-    if (problems.length > 0) {
-      questions[question.id] = problems
-      ok = false
+  for (const section of quiz.sections) {
+    const problems: string[] = []
+    if (section.questions.length === 0) problems.push('Adicione pelo menos uma pergunta a esta seção, ou remova a seção.')
+    const time = validateTimeLimit(section.timeLimit)
+    if (time) problems.push(time)
+    if (problems.length > 0) sections[section.id] = problems
+    for (const question of section.questions) {
+      const questionProblems = validateQuestion(question)
+      if (questionProblems.length > 0) questions[question.id] = questionProblems
     }
   }
-  return { quiz: quizProblems, questions, ok }
+
+  const ok = quizProblems.length === 0 && Object.keys(sections).length === 0 && Object.keys(questions).length === 0
+  return { quiz: quizProblems, sections, questions, ok }
 }

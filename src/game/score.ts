@@ -4,13 +4,18 @@ export function standings(game: Game): Standing[] {
   const rows = game.teams.map((team) => {
     let score = 0
     let hits = 0
-    for (const question of game.quiz.questions) {
-      if (game.correct[question.id]?.includes(team.id)) {
-        score += question.points
-        hits += 1
+    const bySection = game.quiz.sections.map((section) => {
+      let sectionScore = 0
+      for (const question of section.questions) {
+        if (game.correct[question.id]?.includes(team.id)) {
+          sectionScore += question.points
+          hits += 1
+        }
       }
-    }
-    return { team, score, hits, position: 0 }
+      score += sectionScore
+      return sectionScore
+    })
+    return { team, score, hits, bySection, position: 0 }
   })
   rows.sort((a, b) => b.score - a.score || a.team.name.localeCompare(b.team.name, 'pt-BR'))
   // Empates dividem a mesma posição (1, 1, 3...).

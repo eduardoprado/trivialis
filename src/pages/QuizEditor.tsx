@@ -1,15 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { createQuestion, newId } from '../quiz/factory'
+import { createQuestion, createSection, duplicateQuestion } from '../quiz/factory'
 import { saveQuiz } from '../quiz/storage'
-import type { Question, QuestionKind, Quiz } from '../quiz/types'
+import { allQuestions, formatDuration, questionCount, questionTimeLimit, totalPoints } from '../quiz/structure'
+import type { QuestionKind, Quiz, Section } from '../quiz/types'
 import { validateQuiz } from '../quiz/validation'
 import { navigate, paths } from '../router'
 import { askConfirm } from '../ui/confirm'
-import QuestionEditor from './QuestionEditor'
+import SectionEditor from './SectionEditor'
+import TimeLimitField from './TimeLimitField'
 
 type Props = {
   initial: Quiz
   isNew: boolean
+}
+
+function plural(count: number, singular: string, pluralForm: string): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`
 }
 
 export default function QuizEditor({ initial, isNew }: Props) {
@@ -26,21 +32,53 @@ export default function QuizEditor({ initial, isNew }: Props) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  function updateQuestions(update: (questions: Question[]) => Question[]) {
-    setQuiz((current) => ({ ...current, questions: update(current.questions) }))
+  function updateSections(update: (sections: Section[]) => Section[]) {
+    setQuiz((current) => ({ ...current, sections: update(current.sections) }))
   }
 
-  function addQuestion(kind: QuestionKind) {
-    updateQuestions((questions) => [...questions, createQuestion(kind)])
+  function updateSection(sectionId: string, update: (section: Section) => Section) {
+    updateSections((sections) => sections.map((section) => (section.id === sectionId ? update(section) : section)))
   }
 
-  function moveQuestion(index: number, direction: -1 | 1) {
-    updateQuestions((questions) => {
+  function moveSection(index: number, direction: -1 | 1) {
+    updateSections((sections) => {
       const target = index + direction
-      if (target < 0 || target >= questions.length) return questions
-      const next = [...questions]
+      if (target < 0 || target >= sections.length) return sections
+      const next = [...sections]
       ;[next[index], next[target]] = [next[target], next[index]]
       return next
+    })
+  }
+
+  async function removeSection(section: Section, index: number) {
+    const hasContent = section.questions.some((question) => question.text.trim())
+    if (hasContent) {
+      const name = section.title.trim() || `Seção ${index + 1}`
+      const ok = await askConfirm(
+        `Remover a seção "${name}" e ${plural(section.questions.length, 'pergunta', 'perguntas')}?`,
+        'Remover',
+      )
+      if (!ok) return
+    }
+    updateSections((sections) => sections.filter((s) => s.id !== section.id))
+  }
+
+  /** Move a pergunta dentro da seção; na ponta, passa para a seção vizinha. */
+  function moveQuestion(sectionIndex: number, questionIndex: number, direction: -1 | 1) {
+    updateSections((current) => {
+      const sections = current.map((section) => ({ ...section, questions: [...section.questions] }))
+      const questions = sections[sectionIndex].questions
+      const target = questionIndex + direction
+      if (target >= 0 && target < questions.length) {
+        ;[questions[questionIndex], questions[target]] = [questions[target], questions[questionIndex]]
+        return sections
+      }
+      const neighbour = sections[sectionIndex + direction]
+      if (!neighbour) return current
+      const [moved] = questions.splice(questionIndex, 1)
+      if (direction < 0) neighbour.questions.push(moved)
+      else neighbour.questions.unshift(moved)
+      return sections
     })
   }
 
@@ -48,13 +86,16 @@ export default function QuizEditor({ initial, isNew }: Props) {
     event.preventDefault()
     if (!validation.ok) {
       setShowProblems(true)
-      requestAnimationFrame(() => document.querySelector('.has-problems, .quiz-problems')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+      requestAnimationFrame(() =>
+        document.querySelector('.has-problems, .quiz-problems')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      )
       return
     }
     saveQuiz({
       ...quiz,
       title: quiz.title.trim(),
       description: quiz.description.trim(),
+      sections: quiz.sections.map((section) => ({ ...section, title: section.title.trim() })),
     })
     navigate(paths.home)
   }
@@ -64,14 +105,30 @@ export default function QuizEditor({ initial, isNew }: Props) {
     navigate(paths.home)
   }
 
-  const totalPoints = quiz.questions.reduce((sum, question) => sum + (Number.isNaN(question.points) ? 0 : question.points), 0)
+  const count = questionCount(quiz)
+  const points = totalPoints(quiz)
+  const timedSeconds = allQuestions(quiz).reduce((sum, { question, section }) => {
+    const limit = questionTimeLimit(quiz, section, question)
+    return sum + (limit !== null && Number.isFinite(limit) ? limit : 0)
+  }, 0)
+
+  const offsets = quiz.sections.map((_, index) =>
+    quiz.sections.slice(0, index).reduce((sum, section) => sum + section.questions.length, 0),
+  )
 
   return (
     <main className="page">
       <form onSubmit={handleSave} noValidate>
         <header className="page-header">
           <div>
-            <a className="back" href={paths.home} onClick={(event) => { event.preventDefault(); handleCancel() }}>
+            <a
+              className="back"
+              href={paths.home}
+              onClick={(event) => {
+                event.preventDefault()
+                handleCancel()
+              }}
+            >
               ← Meus quizzes
             </a>
             <h1>{isNew ? 'Novo quiz' : 'Editar quiz'}</h1>
@@ -98,6 +155,14 @@ export default function QuizEditor({ initial, isNew }: Props) {
               onChange={(event) => setQuiz({ ...quiz, description: event.target.value })}
             />
           </label>
+          <TimeLimitField
+            label="Cronômetro padrão das perguntas"
+            value={quiz.timeLimit}
+            onChange={(timeLimit) => setQuiz({ ...quiz, timeLimit: timeLimit === 'inherit' ? 'none' : timeLimit })}
+          />
+          <p className="muted hint">
+            Vale para todas as perguntas. Cada seção, e cada pergunta, pode usar um tempo diferente.
+          </p>
           {showProblems && validation.quiz.length > 0 && (
             <ul className="problems quiz-problems" role="alert">
               {validation.quiz.map((problem) => (
@@ -107,41 +172,50 @@ export default function QuizEditor({ initial, isNew }: Props) {
           )}
         </section>
 
-        <div className="questions">
-          {quiz.questions.map((question, index) => (
-            <QuestionEditor
-              key={question.id}
-              question={question}
-              index={index}
-              total={quiz.questions.length}
-              problems={showProblems ? validation.questions[question.id] : undefined}
-              onChange={(updated) => updateQuestions((questions) => questions.map((q) => (q.id === updated.id ? updated : q)))}
-              onMove={(direction) => moveQuestion(index, direction)}
-              onDuplicate={() =>
-                updateQuestions((questions) => [
-                  ...questions.slice(0, index + 1),
-                  { ...structuredClone(question), id: newId() },
-                  ...questions.slice(index + 1),
-                ])
-              }
-              onRemove={() => updateQuestions((questions) => questions.filter((q) => q.id !== question.id))}
-            />
-          ))}
+        <div className="sections">
+          {quiz.sections.map((section, sectionIndex) => {
+            return (
+              <SectionEditor
+                key={section.id}
+                quiz={quiz}
+                section={section}
+                index={sectionIndex}
+                offset={offsets[sectionIndex]}
+                problems={showProblems ? validation : null}
+                onChange={(updated) => updateSection(section.id, () => updated)}
+                onMove={(direction) => moveSection(sectionIndex, direction)}
+                onRemove={() => removeSection(section, sectionIndex)}
+                onAddQuestion={(kind: QuestionKind) =>
+                  updateSection(section.id, (s) => ({ ...s, questions: [...s.questions, createQuestion(kind)] }))
+                }
+                onMoveQuestion={(questionIndex, direction) => moveQuestion(sectionIndex, questionIndex, direction)}
+                onDuplicateQuestion={(questionIndex) =>
+                  updateSection(section.id, (s) => ({
+                    ...s,
+                    questions: [
+                      ...s.questions.slice(0, questionIndex + 1),
+                      duplicateQuestion(s.questions[questionIndex]),
+                      ...s.questions.slice(questionIndex + 1),
+                    ],
+                  }))
+                }
+                onRemoveQuestion={(questionIndex) =>
+                  updateSection(section.id, (s) => ({ ...s, questions: s.questions.filter((_, i) => i !== questionIndex) }))
+                }
+              />
+            )
+          })}
         </div>
 
-        <div className="add-question">
-          <button type="button" className="button" onClick={() => addQuestion('multiple')}>
-            + Múltipla escolha
-          </button>
-          <button type="button" className="button" onClick={() => addQuestion('open')}>
-            + Resposta aberta
-          </button>
-        </div>
+        <button type="button" className="button add-section" onClick={() => updateSections((sections) => [...sections, createSection()])}>
+          + Nova seção
+        </button>
 
         <footer className="save-bar">
           <span className="muted">
-            {quiz.questions.length} {quiz.questions.length === 1 ? 'pergunta' : 'perguntas'} · {totalPoints}{' '}
-            {totalPoints === 1 ? 'ponto' : 'pontos'}
+            {plural(quiz.sections.length, 'seção', 'seções')} · {plural(count, 'pergunta', 'perguntas')} ·{' '}
+            {plural(points, 'ponto', 'pontos')}
+            {timedSeconds > 0 && ` · ${formatDuration(timedSeconds)} de cronômetro`}
           </span>
           <div className="actions">
             <button type="button" className="button" onClick={handleCancel}>

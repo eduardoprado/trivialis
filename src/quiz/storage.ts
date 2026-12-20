@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { Question, Quiz } from './types'
+import type { Question, Quiz, Section, TimeLimit } from './types'
 
 const STORAGE_KEY = 'trivialis:quizzes:v1'
 
@@ -11,33 +11,67 @@ function isString(value: unknown): value is string {
   return typeof value === 'string'
 }
 
+function parseTimeLimit(raw: unknown): TimeLimit {
+  if (raw === 'none') return 'none'
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.round(raw)
+  return 'inherit'
+}
+
 function parseQuestion(raw: unknown): Question | null {
   if (!raw || typeof raw !== 'object') return null
   const q = raw as Record<string, unknown>
   if (!isString(q.id) || !isString(q.text) || typeof q.points !== 'number') return null
+  const base = { id: q.id, text: q.text, points: q.points, timeLimit: parseTimeLimit(q.timeLimit) }
   if (q.kind === 'multiple') {
     if (!Array.isArray(q.options) || !q.options.every(isString)) return null
     if (typeof q.correctIndex !== 'number') return null
-    return { id: q.id, kind: 'multiple', text: q.text, points: q.points, options: q.options, correctIndex: q.correctIndex }
+    return { ...base, kind: 'multiple', options: q.options, correctIndex: q.correctIndex }
   }
   if (q.kind === 'open') {
     if (!isString(q.answer)) return null
-    return { id: q.id, kind: 'open', text: q.text, points: q.points, answer: q.answer }
+    return { ...base, kind: 'open', answer: q.answer }
   }
   return null
+}
+
+function parseQuestions(raw: unknown): Question[] | null {
+  if (!Array.isArray(raw)) return null
+  const questions = raw.map(parseQuestion)
+  return questions.some((question) => question === null) ? null : (questions as Question[])
+}
+
+function parseSection(raw: unknown): Section | null {
+  if (!raw || typeof raw !== 'object') return null
+  const s = raw as Record<string, unknown>
+  const questions = parseQuestions(s.questions)
+  if (!isString(s.id) || !questions) return null
+  return { id: s.id, title: isString(s.title) ? s.title : '', timeLimit: parseTimeLimit(s.timeLimit), questions }
 }
 
 export function parseQuiz(raw: unknown): Quiz | null {
   if (!raw || typeof raw !== 'object') return null
   const q = raw as Record<string, unknown>
-  if (!isString(q.id) || !isString(q.title) || !Array.isArray(q.questions)) return null
-  const questions = q.questions.map(parseQuestion)
-  if (questions.some((question) => question === null)) return null
+  if (!isString(q.id) || !isString(q.title)) return null
+
+  let sections: Section[]
+  if (Array.isArray(q.sections)) {
+    const parsed = q.sections.map(parseSection)
+    if (parsed.some((section) => section === null)) return null
+    sections = parsed as Section[]
+  } else {
+    // Quizzes salvos antes das seções tinham só uma lista de perguntas: viram uma seção sem título.
+    const questions = parseQuestions(q.questions)
+    if (!questions) return null
+    sections = [{ id: `${q.id}-s1`, title: '', timeLimit: 'inherit', questions }]
+  }
+
+  const quizLimit = parseTimeLimit(q.timeLimit)
   return {
     id: q.id,
     title: q.title,
     description: isString(q.description) ? q.description : '',
-    questions: questions as Question[],
+    timeLimit: quizLimit === 'inherit' ? 'none' : quizLimit,
+    sections,
     createdAt: typeof q.createdAt === 'number' ? q.createdAt : Date.now(),
     updatedAt: typeof q.updatedAt === 'number' ? q.updatedAt : Date.now(),
   }

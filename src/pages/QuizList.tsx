@@ -1,6 +1,7 @@
 import { clearGame, useGames } from '../game/storage'
 import { createSampleQuiz } from '../quiz/sample'
 import { deleteQuiz, saveQuiz, useQuizzes } from '../quiz/storage'
+import { questionCount, totalPoints } from '../quiz/structure'
 import { paths } from '../router'
 import { askConfirm } from '../ui/confirm'
 
@@ -50,14 +51,15 @@ export default function QuizList() {
       ) : (
         <ul className="quiz-list">
           {sorted.map((quiz) => {
-            const points = quiz.questions.reduce((sum, question) => sum + question.points, 0)
+            const points = totalPoints(quiz)
             return (
               <li key={quiz.id} className="card quiz-card">
                 <div className="quiz-card-body">
                   <h2>{quiz.title}</h2>
                   {quiz.description && <p className="muted">{quiz.description}</p>}
                   <p className="meta">
-                    {plural(quiz.questions.length, 'pergunta', 'perguntas')} · {plural(points, 'ponto', 'pontos')} ·
+                    {quiz.sections.length > 1 && `${plural(quiz.sections.length, 'seção', 'seções')} · `}
+                    {plural(questionCount(quiz), 'pergunta', 'perguntas')} · {plural(points, 'ponto', 'pontos')} ·
                     editado em {dateFormat.format(quiz.updatedAt)}
                   </p>
                 </div>

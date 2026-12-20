@@ -1,4 +1,4 @@
-import type { Question, QuestionKind, Quiz } from './types'
+import type { Question, QuestionKind, Quiz, Section } from './types'
 
 export function newId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -9,9 +9,13 @@ export function newId(): string {
 
 export function createQuestion(kind: QuestionKind): Question {
   if (kind === 'multiple') {
-    return { id: newId(), kind, text: '', points: 1, options: ['', '', '', ''], correctIndex: 0 }
+    return { id: newId(), kind, text: '', points: 1, timeLimit: 'inherit', options: ['', '', '', ''], correctIndex: 0 }
   }
-  return { id: newId(), kind, text: '', points: 1, answer: '' }
+  return { id: newId(), kind, text: '', points: 1, timeLimit: 'inherit', answer: '' }
+}
+
+export function createSection(withQuestion = true): Section {
+  return { id: newId(), title: '', timeLimit: 'inherit', questions: withQuestion ? [createQuestion('multiple')] : [] }
 }
 
 export function createQuiz(): Quiz {
@@ -20,16 +24,22 @@ export function createQuiz(): Quiz {
     id: newId(),
     title: '',
     description: '',
-    questions: [createQuestion('multiple')],
+    timeLimit: 'none',
+    sections: [createSection()],
     createdAt: now,
     updatedAt: now,
   }
 }
 
-/** Troca o tipo da pergunta mantendo o enunciado, os pontos e o que der para aproveitar. */
+/** Copia a pergunta com um id novo. */
+export function duplicateQuestion(question: Question): Question {
+  return { ...structuredClone(question), id: newId() }
+}
+
+/** Troca o tipo da pergunta mantendo o enunciado, os pontos, o tempo e o que der para aproveitar. */
 export function changeQuestionKind(question: Question, kind: QuestionKind): Question {
   if (question.kind === kind) return question
-  const base = { id: question.id, text: question.text, points: question.points }
+  const base = { id: question.id, text: question.text, points: question.points, timeLimit: question.timeLimit }
   if (kind === 'open') {
     const answer = question.kind === 'multiple' ? (question.options[question.correctIndex] ?? '') : ''
     return { ...base, kind, answer }

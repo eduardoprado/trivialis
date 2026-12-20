@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { parseQuiz } from '../quiz/storage'
-import type { Game, Team } from './types'
+import { questionCount } from '../quiz/structure'
+import type { Game, Team, TimerState } from './types'
 
 const STORAGE_KEY = 'trivialis:games:v1'
 
@@ -14,11 +15,18 @@ function parseTeam(raw: unknown): Team | null {
   return typeof t.id === 'string' && typeof t.name === 'string' ? { id: t.id, name: t.name } : null
 }
 
+function parseTimer(raw: unknown): TimerState | null {
+  if (!raw || typeof raw !== 'object') return null
+  const t = raw as Record<string, unknown>
+  if (typeof t.questionId !== 'string' || typeof t.remainingMs !== 'number') return null
+  return { questionId: t.questionId, remainingMs: t.remainingMs, endsAt: typeof t.endsAt === 'number' ? t.endsAt : null }
+}
+
 function parseGame(raw: unknown): Game | null {
   if (!raw || typeof raw !== 'object') return null
   const g = raw as Record<string, unknown>
   const quiz = parseQuiz(g.quiz)
-  if (!quiz || quiz.questions.length === 0 || !Array.isArray(g.teams)) return null
+  if (!quiz || questionCount(quiz) === 0 || !Array.isArray(g.teams)) return null
   const teams = g.teams.map(parseTeam)
   if (teams.length === 0 || teams.some((team) => team === null)) return null
   if (typeof g.current !== 'number' || !g.correct || typeof g.correct !== 'object') return null
@@ -29,11 +37,12 @@ function parseGame(raw: unknown): Game | null {
   return {
     quiz,
     teams: teams as Team[],
-    current: Math.min(Math.max(0, Math.floor(g.current)), quiz.questions.length - 1),
+    current: Math.min(Math.max(0, Math.floor(g.current)), questionCount(quiz) - 1),
     revealed: g.revealed === true,
     correct,
     finished: g.finished === true,
     startedAt: typeof g.startedAt === 'number' ? g.startedAt : Date.now(),
+    timer: parseTimer(g.timer),
   }
 }
 

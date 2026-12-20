@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { newId } from '../../quiz/factory'
+import { formatDuration, questionCount, questionTimeLimit, sectionName, totalPoints } from '../../quiz/structure'
 import type { Quiz } from '../../quiz/types'
 import { saveGame } from '../../game/storage'
 import type { Team } from '../../game/types'
@@ -18,7 +19,8 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
   )
   const [error, setError] = useState<string | null>(null)
 
-  const points = quiz.questions.reduce((sum, question) => sum + question.points, 0)
+  const points = totalPoints(quiz)
+  const count = questionCount(quiz)
 
   function rename(id: string, name: string) {
     setTeams((current) => current.map((team) => (team.id === id ? { ...team, name } : team)))
@@ -44,6 +46,7 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
       correct: {},
       finished: false,
       startedAt: Date.now(),
+      timer: null,
     })
   }
 
@@ -57,11 +60,33 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
             </a>
             <h1>{quiz.title}</h1>
             <p className="muted">
-              {quiz.questions.length} {quiz.questions.length === 1 ? 'pergunta' : 'perguntas'} · {points}{' '}
+              {count} {count === 1 ? 'pergunta' : 'perguntas'} · {points}{' '}
               {points === 1 ? 'ponto' : 'pontos'} em jogo
             </p>
           </div>
         </header>
+
+        {quiz.sections.length > 1 && (
+          <section className="card rounds">
+            <h2>Seções</h2>
+            <ol>
+              {quiz.sections.map((section, index) => {
+                const limits = new Set(section.questions.map((question) => questionTimeLimit(quiz, section, question)))
+                const [only] = limits
+                const timing =
+                  limits.size > 1 ? 'tempos variados' : only === null ? 'sem cronômetro' : `${formatDuration(only)} por pergunta`
+                return (
+                  <li key={section.id}>
+                    <span className="team-name">{sectionName(section, index)}</span>
+                    <span className="muted">
+                      {section.questions.length} {section.questions.length === 1 ? 'pergunta' : 'perguntas'} · {timing}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        )}
 
         <section className="card">
           <h2>Times</h2>

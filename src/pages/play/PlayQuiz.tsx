@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { clearGame, useGames } from '../../game/storage'
 import type { Team } from '../../game/types'
 import { useQuizzes } from '../../quiz/storage'
+import { questionCount } from '../../quiz/structure'
 import GameQuestion from './GameQuestion'
 import GameResults from './GameResults'
 import GameSetup from './GameSetup'
@@ -34,6 +35,6 @@ export default function PlayQuiz({ quizId, notFound }: Props) {
   }
 
   const quiz = quizzes.find((item) => item.id === quizId)
-  if (!quiz || quiz.questions.length === 0) return notFound
+  if (!quiz || questionCount(quiz) === 0) return notFound
   return <GameSetup quiz={quiz} initialTeams={previousTeams} />
 }

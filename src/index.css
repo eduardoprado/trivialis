@@ -696,3 +696,236 @@ dialog.confirm form {
 dialog.confirm .actions {
   justify-content: flex-end;
 }
+
+/* Seções e cronômetro */
+
+select {
+  font: inherit;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-strong);
+}
+
+.field > label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.time-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.custom-seconds {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.custom-seconds input {
+  width: 6rem;
+}
+
+.hint {
+  margin-top: -0.5rem;
+  font-size: 0.85rem;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+}
+
+.section.has-problems {
+  border-color: var(--danger);
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.section-header h2 {
+  font-size: 1.35rem;
+}
+
+.section-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: end;
+}
+
+@media (max-width: 40rem) {
+  .section-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.section .questions {
+  margin-top: 0;
+}
+
+.section .add-question {
+  margin-top: 0;
+}
+
+.section-note,
+.section-summary {
+  font-size: 0.85rem;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.add-section {
+  width: 100%;
+  margin-top: 1rem;
+  border-style: dashed;
+}
+
+.rounds ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.rounds li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.section-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.section-label.new {
+  align-self: flex-start;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.stage .section-label + .question-count {
+  margin-top: -0.75rem;
+}
+
+.countdown {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+@media (max-width: 40rem) {
+  .countdown {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .countdown .actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.countdown-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.countdown-clock {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+
+.countdown-status {
+  font-size: 0.8rem;
+}
+
+.countdown-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.countdown-bar > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s linear;
+}
+
+.countdown.urgent .countdown-clock,
+.countdown.over .countdown-clock,
+.countdown.over .countdown-status {
+  color: var(--danger);
+}
+
+.countdown.urgent .countdown-bar > div {
+  background: var(--danger);
+}
+
+.countdown.over {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.by-section {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0 0 0 2.75rem;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .countdown-bar > div,
+  .progress > div {
+    transition: none;
+  }
+}

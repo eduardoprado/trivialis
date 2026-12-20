@@ -1,11 +1,17 @@
 import { changeQuestionKind } from '../quiz/factory'
 import type { Question, QuestionKind } from '../quiz/types'
+import TimeLimitField from './TimeLimitField'
 import { MAX_OPTIONS, MIN_OPTIONS } from '../quiz/types'
 
 type Props = {
   question: Question
-  index: number
-  total: number
+  /** Número da pergunta no quiz inteiro, começando em 1. */
+  number: number
+  canMoveUp: boolean
+  canMoveDown: boolean
+  canRemove: boolean
+  /** Tempo da seção, que a pergunta usa se não tiver o seu. */
+  sectionLimit: number | null
   problems: string[] | undefined
   onChange: (question: Question) => void
   onMove: (direction: -1 | 1) => void
@@ -15,7 +21,19 @@ type Props = {
 
 const LETTERS = 'ABCDEF'
 
-export default function QuestionEditor({ question, index, total, problems, onChange, onMove, onDuplicate, onRemove }: Props) {
+export default function QuestionEditor({
+  question,
+  number,
+  canMoveUp,
+  canMoveDown,
+  canRemove,
+  sectionLimit,
+  problems,
+  onChange,
+  onMove,
+  onDuplicate,
+  onRemove,
+}: Props) {
   const prefix = `q-${question.id}`
 
   function setOption(optionIndex: number, value: string) {
@@ -41,16 +59,16 @@ export default function QuestionEditor({ question, index, total, problems, onCha
   return (
     <section className={`card question${problems ? ' has-problems' : ''}`} aria-labelledby={`${prefix}-title`}>
       <header className="question-header">
-        <h3 id={`${prefix}-title`}>Pergunta {index + 1}</h3>
+        <h3 id={`${prefix}-title`}>Pergunta {number}</h3>
         <div className="actions compact">
-          <button type="button" className="button ghost" onClick={() => onMove(-1)} disabled={index === 0} aria-label="Mover para cima">
+          <button type="button" className="button ghost" onClick={() => onMove(-1)} disabled={!canMoveUp} aria-label="Mover para cima">
             ↑
           </button>
           <button
             type="button"
             className="button ghost"
             onClick={() => onMove(1)}
-            disabled={index === total - 1}
+            disabled={!canMoveDown}
             aria-label="Mover para baixo"
           >
             ↓
@@ -58,7 +76,7 @@ export default function QuestionEditor({ question, index, total, problems, onCha
           <button type="button" className="button ghost" onClick={onDuplicate}>
             Duplicar
           </button>
-          <button type="button" className="button ghost danger" onClick={onRemove} disabled={total === 1}>
+          <button type="button" className="button ghost danger" onClick={onRemove} disabled={!canRemove}>
             Remover
           </button>
         </div>
@@ -95,6 +113,13 @@ export default function QuestionEditor({ question, index, total, problems, onCha
           />
         </label>
       </div>
+
+      <TimeLimitField
+        label="Cronômetro"
+        value={question.timeLimit}
+        inherited={{ from: 'à seção', limit: sectionLimit }}
+        onChange={(timeLimit) => onChange({ ...question, timeLimit })}
+      />
 
       <label className="field">
         <span>Enunciado</span>

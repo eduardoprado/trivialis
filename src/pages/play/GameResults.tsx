@@ -1,6 +1,7 @@
 import { standings } from '../../game/score'
 import { clearGame, saveGame } from '../../game/storage'
 import type { Game } from '../../game/types'
+import { questionCount, sectionName, totalPoints } from '../../quiz/structure'
 import { navigate, paths } from '../../router'
 
 type Props = {
@@ -10,7 +11,9 @@ type Props = {
 
 export default function GameResults({ game, onChangeTeams }: Props) {
   const rows = standings(game)
-  const total = game.quiz.questions.reduce((sum, question) => sum + question.points, 0)
+  const total = totalPoints(game.quiz)
+  const count = questionCount(game.quiz)
+  const showSections = game.quiz.sections.length > 1
   const winners = rows.filter((row) => row.position === 1)
   const headline =
     rows.length === 1
@@ -20,11 +23,11 @@ export default function GameResults({ game, onChangeTeams }: Props) {
         : `Empate entre ${winners.map((row) => row.team.name).join(' e ')}!`
 
   function playAgain() {
-    saveGame({ ...game, current: 0, revealed: false, correct: {}, finished: false, startedAt: Date.now() })
+    saveGame({ ...game, current: 0, revealed: false, correct: {}, finished: false, startedAt: Date.now(), timer: null })
   }
 
   function review() {
-    saveGame({ ...game, finished: false, current: game.quiz.questions.length - 1, revealed: true })
+    saveGame({ ...game, finished: false, current: count - 1, revealed: true, timer: null })
   }
 
   function backHome() {
@@ -47,11 +50,20 @@ export default function GameResults({ game, onChangeTeams }: Props) {
             <span className="position">{row.position}º</span>
             <span className="team-name">{row.team.name}</span>
             <span className="muted hits-count">
-              {row.hits} de {game.quiz.questions.length} {game.quiz.questions.length === 1 ? 'acerto' : 'acertos'}
+              {row.hits} de {count} {count === 1 ? 'acerto' : 'acertos'}
             </span>
             <span className="score">
               {row.score} <small>{row.score === 1 ? 'ponto' : 'pontos'}</small>
             </span>
+            {showSections && (
+              <ul className="by-section" aria-label="Pontos por seção">
+                {game.quiz.sections.map((section, index) => (
+                  <li key={section.id}>
+                    {sectionName(section, index)}: <strong>{row.bySection[index]}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ol>
