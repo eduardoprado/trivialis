@@ -93,7 +93,13 @@ export function mediaIdsOf(quizzes: Iterable<Quiz>): Set<string> {
   const ids = new Set<string>()
   for (const quiz of quizzes) {
     for (const section of quiz.sections) {
-      for (const question of section.questions) if (question.media) ids.add(question.media.id)
+      for (const question of section.questions) {
+        if (question.media) ids.add(question.media.id)
+        if (question.kind === 'music') {
+          if (question.audio) ids.add(question.audio.id)
+          if (question.cover) ids.add(question.cover.id)
+        }
+      }
     }
   }
   return ids

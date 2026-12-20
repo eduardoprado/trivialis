@@ -139,6 +139,9 @@ export default function SectionEditor({
         <button type="button" className="button" onClick={() => onAddQuestion('open')}>
           + Resposta aberta
         </button>
+        <button type="button" className="button" onClick={() => onAddQuestion('music')}>
+          + Qual é a música?
+        </button>
       </div>
       <p className="muted section-summary">
         {section.questions.length} {section.questions.length === 1 ? 'pergunta' : 'perguntas'} nesta seção

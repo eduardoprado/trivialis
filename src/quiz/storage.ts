@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { AutoReveal, Language, Languages, Question, QuestionMedia, Quiz, Section, TimeLimit } from './types'
-import { DEFAULT_AUTO_REVEAL, DEFAULT_LANGUAGES, LANGUAGES } from './types'
+import { DEFAULT_AUTO_REVEAL, DEFAULT_CLIP_DURATION, DEFAULT_LANGUAGES, LANGUAGES } from './types'
 
 const STORAGE_KEY = 'trivialis:quizzes:v1'
 
@@ -70,6 +70,25 @@ function parseQuestion(raw: unknown): Question | null {
   if (q.kind === 'open') {
     if (!isString(q.answer)) return null
     return { ...base, kind: 'open', answer: q.answer, translatedAnswer: stringOr(q.translatedAnswer) }
+  }
+  if (q.kind === 'music') {
+    const clipStart = typeof q.clipStart === 'number' && Number.isFinite(q.clipStart) && q.clipStart >= 0 ? q.clipStart : 0
+    const clipDuration = typeof q.clipDuration === 'number' && Number.isFinite(q.clipDuration) ? q.clipDuration : DEFAULT_CLIP_DURATION
+    return {
+      ...base,
+      media: null,
+      kind: 'music',
+      source: q.source === 'file' ? 'file' : 'youtube',
+      youtubeUrl: stringOr(q.youtubeUrl),
+      audio: parseMedia(q.audio),
+      clipStart,
+      clipDuration,
+      songTitle: stringOr(q.songTitle),
+      artist: stringOr(q.artist),
+      album: stringOr(q.album),
+      year: stringOr(q.year),
+      cover: parseMedia(q.cover),
+    }
   }
   return null
 }

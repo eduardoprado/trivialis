@@ -6,14 +6,19 @@ import type { MediaKind, QuestionMedia } from '../quiz/types'
 type Props = {
   media: QuestionMedia | null
   onChange: (media: QuestionMedia | null) => void
+  /** Aceitar só um tipo de arquivo (por exemplo, a capa do álbum só aceita imagem). */
+  only?: MediaKind
+  label?: string
+  /** Texto embaixo do nome do arquivo escolhido, no lugar do padrão. */
+  hint?: string
 }
 
 const LABELS: Record<MediaKind, string> = { image: 'imagem', audio: 'música' }
 
 /** Imagem ou música opcional da pergunta: a imagem aparece na tela dos jogadores; a música toca na tela de controle. */
-export default function MediaField({ media, onChange }: Props) {
+export default function MediaField({ media, onChange, only, label = 'Imagem ou música (opcional)', hint }: Props) {
   const input = useRef<HTMLInputElement>(null)
-  const [picking, setPicking] = useState<MediaKind>('image')
+  const [picking, setPicking] = useState<MediaKind>(only ?? 'image')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -29,6 +34,9 @@ export default function MediaField({ media, onChange }: Props) {
     setBusy(true)
     setError(null)
     try {
+      if (only && !file.type.startsWith(`${only}/`)) {
+        throw new Error(only === 'image' ? 'Escolha um arquivo de imagem.' : 'Escolha um arquivo de áudio.')
+      }
       const stored = await storeMedia(file, newId())
       if (stored.kind !== picking) {
         // Quem clicou em "Imagem" e escolheu um áudio (ou o contrário) fica com o que escolheu.
@@ -45,7 +53,7 @@ export default function MediaField({ media, onChange }: Props) {
 
   return (
     <div className="media-field">
-      <span className="media-label">Imagem ou música (opcional)</span>
+      <span className="media-label">{label}</span>
       {media ? (
         <div className="media-current">
           <MediaPreview media={media} />
@@ -54,9 +62,10 @@ export default function MediaField({ media, onChange }: Props) {
               {media.kind === 'image' ? 'Imagem' : 'Música'}: {media.name || 'sem nome'}
             </span>
             <span className="muted small">
-              {media.kind === 'image'
-                ? 'Aparece na tela dos jogadores, junto com o enunciado.'
-                : 'Toca na tela de controle; os jogadores veem um aviso para ouvir.'}
+              {hint ??
+                (media.kind === 'image'
+                  ? 'Aparece na tela dos jogadores, junto com o enunciado.'
+                  : 'Toca na tela de controle; os jogadores veem um aviso para ouvir.')}
             </span>
             <div className="actions compact">
               <button type="button" className="button ghost" onClick={() => pick(media.kind)} disabled={busy}>
@@ -70,12 +79,16 @@ export default function MediaField({ media, onChange }: Props) {
         </div>
       ) : (
         <div className="actions compact">
-          <button type="button" className="button ghost" onClick={() => pick('image')} disabled={busy}>
-            + Imagem
-          </button>
-          <button type="button" className="button ghost" onClick={() => pick('audio')} disabled={busy}>
-            + Música
-          </button>
+          {only !== 'audio' && (
+            <button type="button" className="button ghost" onClick={() => pick('image')} disabled={busy}>
+              + Imagem
+            </button>
+          )}
+          {only !== 'image' && (
+            <button type="button" className="button ghost" onClick={() => pick('audio')} disabled={busy}>
+              + {only === 'audio' ? 'Arquivo de áudio' : 'Música'}
+            </button>
+          )}
           <span className="muted small">{busy ? 'Guardando…' : `Até ${formatBytes(MAX_MEDIA_BYTES)}.`}</span>
         </div>
       )}

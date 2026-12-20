@@ -1,6 +1,7 @@
 import { languageName, secondLanguage } from './languages'
 import type { Language, Question, Quiz, TimeLimit } from './types'
-import { MAX_OPTIONS, MAX_REVEAL_DELAY, MAX_TIME, MIN_OPTIONS, MIN_TIME } from './types'
+import { MAX_CLIP_DURATION, MAX_OPTIONS, MAX_REVEAL_DELAY, MAX_TIME, MIN_OPTIONS, MIN_TIME } from './types'
+import { isYouTubeClipLink, parseYouTube } from './youtube'
 
 export function validateTimeLimit(limit: TimeLimit): string | null {
   if (typeof limit !== 'number') return null
@@ -30,6 +31,22 @@ export function validateQuestion(question: Question, second: Language | null = n
     if (new Set(normalized).size !== normalized.length) problems.push('Há alternativas repetidas.')
     if (!question.options[question.correctIndex]?.trim()) {
       problems.push('Marque qual alternativa é a correta.')
+    }
+  } else if (question.kind === 'music') {
+    if (question.source === 'youtube') {
+      if (!question.youtubeUrl.trim()) problems.push('Cole o link do YouTube da música.')
+      else if (isYouTubeClipLink(question.youtubeUrl)) {
+        problems.push('Links de clipe do YouTube não servem: use o link do vídeo e marque o trecho aqui.')
+      } else if (!parseYouTube(question.youtubeUrl)) problems.push('O link não parece ser de um vídeo do YouTube.')
+    } else if (!question.audio) {
+      problems.push('Escolha o arquivo de áudio da música.')
+    }
+    if (!Number.isFinite(question.clipStart) || question.clipStart < 0) problems.push('O início do trecho não pode ser negativo.')
+    if (!Number.isInteger(question.clipDuration) || question.clipDuration < 1 || question.clipDuration > MAX_CLIP_DURATION) {
+      problems.push(`O trecho precisa tocar entre 1 segundo e ${MAX_CLIP_DURATION / 60} minutos, em segundos inteiros.`)
+    }
+    if (![question.songTitle, question.artist, question.album].some((value) => value.trim())) {
+      problems.push('Preencha a resposta: pelo menos a música, o artista ou o álbum.')
     }
   } else if (!question.answer.trim()) {
     problems.push('Escreva a resposta esperada.')

@@ -4,15 +4,17 @@ import type { Game } from '../../game/types'
 import { navigate, paths } from '../../router'
 import { askConfirm } from '../../ui/confirm'
 import { languageTag, secondLanguage, translationOf } from '../../quiz/languages'
-import { allQuestions, describeLimit, questionTimeLimit, sectionName } from '../../quiz/structure'
+import { allQuestions, describeLimit, musicAnswerLines, questionTimeLimit, sectionName } from '../../quiz/structure'
 import { unlockAudio } from '../../ui/beep'
-import { enterQuestion, sequenceDone, sequenceFor, skipSequence, visibleOptions } from '../../game/sequence'
+import { enterQuestion, musicWindow, sequenceDone, sequenceFor, skipSequence, visibleOptions } from '../../game/sequence'
 import { isRunning, pauseTimer as pause, startTimer as start } from '../../game/timer'
 import type { AudienceView } from '../../game/types'
 import { useNow } from '../../ui/useNow'
 import Countdown from './Countdown'
 import { useMediaUrl } from '../../quiz/media'
-import type { QuestionMedia } from '../../quiz/types'
+import type { MusicQuestion, QuestionMedia } from '../../quiz/types'
+import MusicPlayer from '../../ui/MusicPlayer'
+import { CoverImage } from '../../ui/cover'
 import AudiencePanel from './AudiencePanel'
 import Scoreboard from './Scoreboard'
 
@@ -176,7 +178,17 @@ export default function GameQuestion({ game }: { game: Game }) {
 
           {question.media && <HostMedia key={question.media.id} media={question.media} />}
 
-          {question.kind === 'multiple' ? (
+          {question.kind === 'music' ? (
+            <>
+              {/* Montado também depois de revelar, para dar para tocar de novo; revelar para o trecho. */}
+              <MusicPlayer key={question.id} question={question} schedule={revealed ? null : musicWindow(quiz, question, sequence)} />
+              {revealed || game.hostSeesAnswer ? (
+                <HostMusicAnswer question={question} peek={!revealed} />
+              ) : (
+                <p className="open-answer muted">Qual é a música: os times escrevem a resposta.</p>
+              )}
+            </>
+          ) : question.kind === 'multiple' ? (
             <ol className="answer-options">
               {question.options.map((option, index) => {
                 const isCorrect = index === question.correctIndex
@@ -227,14 +239,20 @@ export default function GameQuestion({ game }: { game: Game }) {
             <div className="sequence-status" role="status">
               <span>
                 {sequence?.startedAt === null
-                  ? 'Revelação automática em espera: começa quando a pergunta voltar para a tela dos jogadores.'
+                  ? question.kind === 'music'
+                    ? 'Trecho em espera: toca quando a pergunta voltar para a tela dos jogadores.'
+                    : 'Revelação automática em espera: começa quando a pergunta voltar para a tela dos jogadores.'
+                  : question.kind === 'music'
+                    ? now < (musicWindow(quiz, question, sequence)?.from ?? 0)
+                      ? 'Os jogadores estão lendo o enunciado; o trecho toca em instantes…'
+                      : 'Tocando o trecho; o cronômetro começa quando ele acabar.'
                   : shown === 0
                     ? 'Os jogadores estão vendo só o enunciado…'
                     : `Mostrando as alternativas: ${shown} de ${question.kind === 'multiple' ? question.options.length : 0}…`}
               </span>
               {sequence?.startedAt !== null && (
                 <button type="button" className="button ghost" onClick={() => update(skipSequence(game, question))}>
-                  Mostrar tudo agora
+                  {question.kind === 'music' ? 'Parar e começar o cronômetro' : 'Mostrar tudo agora'}
                 </button>
               )}
             </div>
@@ -246,6 +264,7 @@ export default function GameQuestion({ game }: { game: Game }) {
               limit={limit}
               timer={timer}
               sound
+              pendingLabel={question.kind === 'music' ? 'Começa depois do trecho' : undefined}
               controls={{ onStart: startTimer, onPause: pauseTimer, onReset: () => update({ timer: null }) }}
             />
           )}
@@ -315,6 +334,22 @@ function HostMedia({ media }: { media: QuestionMedia }) {
     <div className="host-media-audio">
       <span className="muted small">Música da pergunta: {media.name}</span>
       <audio src={source.url} controls preload="auto" />
+    </div>
+  )
+}
+
+/** Resposta da pergunta de música para quem apresenta, com a capa pequena. */
+function HostMusicAnswer({ question, peek }: { question: MusicQuestion; peek: boolean }) {
+  const { title, artist, details } = musicAnswerLines(question)
+  return (
+    <div className={`host-music-answer${peek ? ' peek' : ''}`}>
+      <CoverImage question={question} />
+      <div>
+        <span className="muted small">{peek ? 'Resposta (ainda não revelada)' : 'Resposta'}</span>
+        {title && <strong>{title}</strong>}
+        {artist && <span>{artist}</span>}
+        {details && <span className="muted">{details}</span>}
+      </div>
     </div>
   )
 }

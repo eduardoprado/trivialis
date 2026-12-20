@@ -14,9 +14,11 @@ type Props = {
   /** Bipar ao terminar. Só uma das janelas deve bipar. */
   sound?: boolean
   className?: string
+  /** Texto enquanto o cronômetro espera para começar sozinho. */
+  pendingLabel?: string
 }
 
-export default function Countdown({ limit, timer, controls, sound = false, className = '' }: Props) {
+export default function Countdown({ limit, timer, controls, sound = false, className = '', pendingLabel = 'Começa depois das alternativas' }: Props) {
   const running = isRunning(timer)
   const [now, setNow] = useState(() => Date.now())
   const beeped = useRef<number | null>(null)
@@ -45,7 +47,7 @@ export default function Countdown({ limit, timer, controls, sound = false, class
   const status = over
     ? 'Tempo esgotado!'
     : pending
-      ? 'Começa depois das alternativas'
+      ? pendingLabel
       : running
         ? 'Correndo'
         : timer
