@@ -411,3 +411,265 @@ legend {
   border-top: 1px solid var(--border);
   background: var(--bg);
 }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.team-inputs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.team-inputs li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Partida */
+
+.page.play {
+  max-width: 72rem;
+  padding-bottom: 2rem;
+}
+
+.play-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.play-header .back {
+  margin: 0;
+}
+
+.play-title {
+  flex: 1;
+  text-align: center;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  height: 4px;
+  margin: 0.75rem 0 1.25rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress > div {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.play-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 52rem) {
+  .play-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stage {
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.question-count {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.question-text {
+  font-size: clamp(1.5rem, 3.5vw, 2.4rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.answer-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.6rem;
+}
+
+.answer-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-strong);
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+  transition: opacity 0.2s ease;
+}
+
+.answer-option .letter {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.answer-option.correct {
+  border-color: var(--success);
+  background: var(--success-bg);
+}
+
+.answer-option.correct .letter {
+  color: var(--success);
+}
+
+.answer-option.wrong {
+  opacity: 0.45;
+}
+
+.open-answer {
+  font-size: 1.25rem;
+}
+
+.open-answer strong {
+  color: var(--success);
+}
+
+.hits {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.hit-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.button.hit.on {
+  border-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.stage-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.scoreboard ol,
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scoreboard {
+  gap: 0.75rem;
+}
+
+.scoreboard ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.scoreboard li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.position {
+  min-width: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.team-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-strong);
+}
+
+.score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+
+.shortcut-hint {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.result {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.result .team-name {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.result .score {
+  font-size: 1.4rem;
+}
+
+.result .score small {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.result.winner {
+  border-color: var(--accent);
+}
+
+.result.winner .position {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.results-actions {
+  margin-top: 1.5rem;
+}
+
+@media (hover: none) {
+  .shortcut-hint {
+    display: none;
+  }
+}

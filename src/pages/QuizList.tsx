@@ -1,3 +1,4 @@
+import { clearGame, useGames } from '../game/storage'
 import { deleteQuiz, useQuizzes } from '../quiz/storage'
 import { paths } from '../router'
 
@@ -9,10 +10,14 @@ function plural(count: number, singular: string, pluralForm: string): string {
 
 export default function QuizList() {
   const quizzes = useQuizzes()
+  const games = useGames()
   const sorted = [...quizzes].sort((a, b) => b.updatedAt - a.updatedAt)
 
   function handleDelete(id: string, title: string) {
-    if (window.confirm(`Excluir o quiz "${title}"? Não dá para desfazer.`)) deleteQuiz(id)
+    if (window.confirm(`Excluir o quiz "${title}"? Não dá para desfazer.`)) {
+      clearGame(id)
+      deleteQuiz(id)
+    }
   }
 
   return (
@@ -50,6 +55,9 @@ export default function QuizList() {
                   </p>
                 </div>
                 <div className="actions">
+                  <a className="button primary" href={paths.playQuiz(quiz.id)}>
+                    {games[quiz.id] ? 'Continuar partida' : 'Jogar'}
+                  </a>
                   <a className="button" href={paths.editQuiz(quiz.id)}>
                     Editar
                   </a>

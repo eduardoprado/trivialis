@@ -9,6 +9,8 @@ A versão atual é só front-end: não há back-end nem banco de dados, e tudo r
 - Criar, editar e excluir quizzes (título, descrição e perguntas).
 - Perguntas de múltipla escolha (2 a 6 alternativas, uma correta) ou de resposta aberta.
 - Pontuação por pergunta, reordenação e duplicação de perguntas.
+- Jogar uma partida em grupo, conduzida por quem apresenta: cadastrar os times, mostrar uma pergunta por vez, revelar a resposta, marcar quem acertou e ver o placar e o resultado final (com empates). Setas → e ← avançam e voltam.
+- A partida em andamento fica salva: dá para recarregar a página ou sair e continuar depois.
 - Tudo é salvo no `localStorage` do navegador.
 
 ## Stack

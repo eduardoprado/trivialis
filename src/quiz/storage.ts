@@ -27,7 +27,7 @@ function parseQuestion(raw: unknown): Question | null {
   return null
 }
 
-function parseQuiz(raw: unknown): Quiz | null {
+export function parseQuiz(raw: unknown): Quiz | null {
   if (!raw || typeof raw !== 'object') return null
   const q = raw as Record<string, unknown>
   if (!isString(q.id) || !isString(q.title) || !Array.isArray(q.questions)) return null

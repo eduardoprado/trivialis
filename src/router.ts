@@ -4,6 +4,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'new-quiz' }
   | { name: 'edit-quiz'; id: string }
+  | { name: 'play-quiz'; id: string }
   | { name: 'not-found' }
 
 function subscribe(listener: () => void): () => void {
@@ -21,6 +22,8 @@ export function parseRoute(hash: string): Route {
   if (path === '/quizzes/new') return { name: 'new-quiz' }
   const edit = path.match(/^\/quizzes\/([^/]+)\/edit$/)
   if (edit) return { name: 'edit-quiz', id: decodeURIComponent(edit[1]) }
+  const play = path.match(/^\/quizzes\/([^/]+)\/play$/)
+  if (play) return { name: 'play-quiz', id: decodeURIComponent(play[1]) }
   return { name: 'not-found' }
 }
 
@@ -32,6 +35,7 @@ export const paths = {
   home: '#/',
   newQuiz: '#/quizzes/new',
   editQuiz: (id: string) => `#/quizzes/${encodeURIComponent(id)}/edit`,
+  playQuiz: (id: string) => `#/quizzes/${encodeURIComponent(id)}/play`,
 }
 
 export function navigate(path: string): void {

@@ -1,0 +1,118 @@
+import { useState, type FormEvent } from 'react'
+import { newId } from '../../quiz/factory'
+import type { Quiz } from '../../quiz/types'
+import { saveGame } from '../../game/storage'
+import type { Team } from '../../game/types'
+import { paths } from '../../router'
+
+const MAX_TEAMS = 20
+
+type Props = {
+  quiz: Quiz
+  initialTeams?: Team[]
+}
+
+export default function GameSetup({ quiz, initialTeams }: Props) {
+  const [teams, setTeams] = useState<Team[]>(
+    () => initialTeams ?? [{ id: newId(), name: '' }, { id: newId(), name: '' }],
+  )
+  const [error, setError] = useState<string | null>(null)
+
+  const points = quiz.questions.reduce((sum, question) => sum + question.points, 0)
+
+  function rename(id: string, name: string) {
+    setTeams((current) => current.map((team) => (team.id === id ? { ...team, name } : team)))
+  }
+
+  function handleStart(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const named = teams.map((team) => ({ ...team, name: team.name.trim() })).filter((team) => team.name)
+    if (named.length === 0) {
+      setError('Cadastre pelo menos um time.')
+      return
+    }
+    const names = named.map((team) => team.name.toLocaleLowerCase('pt-BR'))
+    if (new Set(names).size !== names.length) {
+      setError('Há times com o mesmo nome.')
+      return
+    }
+    saveGame({
+      quiz: structuredClone(quiz),
+      teams: named,
+      current: 0,
+      revealed: false,
+      correct: {},
+      finished: false,
+      startedAt: Date.now(),
+    })
+  }
+
+  return (
+    <main className="page">
+      <form onSubmit={handleStart} noValidate>
+        <header className="page-header">
+          <div>
+            <a className="back" href={paths.home}>
+              ← Meus quizzes
+            </a>
+            <h1>{quiz.title}</h1>
+            <p className="muted">
+              {quiz.questions.length} {quiz.questions.length === 1 ? 'pergunta' : 'perguntas'} · {points}{' '}
+              {points === 1 ? 'ponto' : 'pontos'} em jogo
+            </p>
+          </div>
+        </header>
+
+        <section className="card">
+          <h2>Times</h2>
+          <p className="muted">Quem apresenta controla a partida e marca quais times acertaram cada pergunta.</p>
+          <ol className="team-inputs">
+            {teams.map((team, index) => (
+              <li key={team.id}>
+                <input
+                  type="text"
+                  value={team.name}
+                  placeholder={`Time ${index + 1}`}
+                  aria-label={`Nome do time ${index + 1}`}
+                  autoFocus={index === 0}
+                  maxLength={40}
+                  onChange={(event) => rename(team.id, event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="button ghost"
+                  aria-label={`Remover time ${index + 1}`}
+                  disabled={teams.length === 1}
+                  onClick={() => setTeams((current) => current.filter((t) => t.id !== team.id))}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ol>
+          {teams.length < MAX_TEAMS && (
+            <button
+              type="button"
+              className="button ghost add-option"
+              onClick={() => setTeams((current) => [...current, { id: newId(), name: '' }])}
+            >
+              + Time
+            </button>
+          )}
+          {error && (
+            <p className="problems" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+
+        <footer className="save-bar">
+          <span className="muted">Times sem nome ficam de fora.</span>
+          <button type="submit" className="button primary">
+            Começar partida
+          </button>
+        </footer>
+      </form>
+    </main>
+  )
+}
