@@ -43,6 +43,8 @@ function parseGame(raw: unknown): Game | null {
     finished: g.finished === true,
     startedAt: typeof g.startedAt === 'number' ? g.startedAt : Date.now(),
     timer: parseTimer(g.timer),
+    audienceView: g.audienceView === 'scoreboard' || g.audienceView === 'section' ? g.audienceView : 'question',
+    hostSeesAnswer: g.hostSeesAnswer !== false,
   }
 }
 

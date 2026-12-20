@@ -5,6 +5,7 @@ import type { Quiz } from '../../quiz/types'
 import { saveGame } from '../../game/storage'
 import type { Team } from '../../game/types'
 import { paths } from '../../router'
+import { openPlayerScreen, playerScreenUrl } from '../screen/openPlayerScreen'
 
 const MAX_TEAMS = 20
 
@@ -18,6 +19,7 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
     () => initialTeams ?? [{ id: newId(), name: '' }, { id: newId(), name: '' }],
   )
   const [error, setError] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState(false)
 
   const points = totalPoints(quiz)
   const count = questionCount(quiz)
@@ -47,6 +49,8 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
       finished: false,
       startedAt: Date.now(),
       timer: null,
+      audienceView: 'question',
+      hostSeesAnswer: true,
     })
   }
 
@@ -127,6 +131,25 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
           {error && (
             <p className="problems" role="alert">
               {error}
+            </p>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>Tela dos jogadores</h2>
+          <p className="muted">
+            Abra uma segunda janela só de exibição e leve-a para o projetor, a TV ou o compartilhamento de tela. Ela
+            acompanha esta janela sozinha; você controla tudo por aqui.
+          </p>
+          <div className="actions">
+            <button type="button" className="button" onClick={() => setBlocked(!openPlayerScreen(quiz.id))}>
+              Abrir tela dos jogadores
+            </button>
+          </div>
+          {blocked && (
+            <p className="muted small">
+              O navegador bloqueou a janela. Abra este endereço numa nova janela:{' '}
+              <code className="url">{playerScreenUrl(quiz.id)}</code>
             </p>
           )}
         </section>

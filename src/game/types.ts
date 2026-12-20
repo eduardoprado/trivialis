@@ -12,6 +12,9 @@ export type TimerState = {
   endsAt: number | null
 }
 
+/** O que a tela dos jogadores mostra durante a partida. */
+export type AudienceView = 'question' | 'scoreboard' | 'section'
+
 export type Game = {
   /** Cópia do quiz no início da partida: editar o quiz depois não muda o jogo em andamento. */
   quiz: Quiz
@@ -23,6 +26,9 @@ export type Game = {
   finished: boolean
   startedAt: number
   timer: TimerState | null
+  audienceView: AudienceView
+  /** Na tela de controle, mostrar a resposta certa antes de revelar. */
+  hostSeesAnswer: boolean
 }
 
 export type Standing = {

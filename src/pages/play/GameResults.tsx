@@ -3,6 +3,7 @@ import { clearGame, saveGame } from '../../game/storage'
 import type { Game } from '../../game/types'
 import { questionCount, sectionName, totalPoints } from '../../quiz/structure'
 import { navigate, paths } from '../../router'
+import { openPlayerScreen } from '../screen/openPlayerScreen'
 
 type Props = {
   game: Game
@@ -23,11 +24,11 @@ export default function GameResults({ game, onChangeTeams }: Props) {
         : `Empate entre ${winners.map((row) => row.team.name).join(' e ')}!`
 
   function playAgain() {
-    saveGame({ ...game, current: 0, revealed: false, correct: {}, finished: false, startedAt: Date.now(), timer: null })
+    saveGame({ ...game, current: 0, revealed: false, correct: {}, finished: false, startedAt: Date.now(), timer: null, audienceView: 'question' })
   }
 
   function review() {
-    saveGame({ ...game, finished: false, current: count - 1, revealed: true, timer: null })
+    saveGame({ ...game, finished: false, current: count - 1, revealed: true, timer: null, audienceView: 'question' })
   }
 
   function backHome() {
@@ -77,6 +78,9 @@ export default function GameResults({ game, onChangeTeams }: Props) {
         </button>
         <button type="button" className="button" onClick={review}>
           Corrigir pontuação
+        </button>
+        <button type="button" className="button" onClick={() => openPlayerScreen(game.quiz.id)}>
+          Abrir tela dos jogadores
         </button>
         <button type="button" className="button" onClick={backHome}>
           Voltar aos quizzes

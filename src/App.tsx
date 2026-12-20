@@ -2,6 +2,7 @@ import { useState } from 'react'
 import QuizEditor from './pages/QuizEditor'
 import QuizList from './pages/QuizList'
 import PlayQuiz from './pages/play/PlayQuiz'
+import PlayerScreen from './pages/screen/PlayerScreen'
 import { createQuiz } from './quiz/factory'
 import { getQuiz } from './quiz/storage'
 import { paths, useRoute } from './router'
@@ -47,6 +48,8 @@ function Page() {
     }
     case 'play-quiz':
       return <PlayQuiz key={route.id} quizId={route.id} notFound={<NotFound message="Quiz não encontrado" />} />
+    case 'player-screen':
+      return <PlayerScreen key={route.id} quizId={route.id} />
     case 'not-found':
       return <NotFound message="Página não encontrada" />
   }

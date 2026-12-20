@@ -12,6 +12,7 @@ A versão atual é só front-end: não há back-end nem banco de dados, e tudo r
 - Seções temáticas (rodadas) dentro do quiz: criar, renomear, reordenar e mover perguntas entre elas.
 - Cronômetro em três níveis: padrão do quiz, da seção ou da pergunta. Cada nível pode herdar o tempo do nível de cima.
 - Jogar uma partida em grupo, conduzida por quem apresenta: cadastrar os times, mostrar uma pergunta por vez, revelar a resposta, marcar quem acertou e ver o placar e o resultado final (com empates). Setas → e ← avançam e voltam; espaço inicia e pausa o cronômetro, que bipa ao terminar. O resultado mostra os pontos de cada time por seção.
+- Duas telas: a de controle, de quem apresenta, e a dos jogadores, uma janela só de exibição para projetar ou compartilhar. A dos jogadores acompanha a de controle sozinha, desde que as duas estejam abertas no mesmo navegador. Quem apresenta escolhe o que ela mostra (pergunta, placar ou tema da seção) e pode ver a resposta certa antes de revelar.
 - A partida em andamento fica salva: dá para recarregar a página ou sair e continuar depois.
 - Tudo é salvo no `localStorage` do navegador.
 

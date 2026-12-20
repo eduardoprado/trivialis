@@ -9,12 +9,14 @@ type Props = {
   limit: number
   /** Estado guardado do cronômetro desta pergunta, ou null se ainda não começou. */
   timer: TimerState | null
-  onStart: () => void
-  onPause: () => void
-  onReset: () => void
+  /** Sem controles, o cronômetro só é exibido (tela dos jogadores). */
+  controls?: { onStart: () => void; onPause: () => void; onReset: () => void }
+  /** Bipar ao terminar. Só uma das janelas deve bipar. */
+  sound?: boolean
+  className?: string
 }
 
-export default function Countdown({ limit, timer, onStart, onPause, onReset }: Props) {
+export default function Countdown({ limit, timer, controls, sound = false, className = '' }: Props) {
   const running = isRunning(timer)
   const [now, setNow] = useState(() => Date.now())
   const beeped = useRef<number | null>(null)
@@ -33,15 +35,15 @@ export default function Countdown({ limit, timer, onStart, onPause, onReset }: P
   useEffect(() => {
     if (!over || !timer?.endsAt || beeped.current === timer.endsAt) return
     beeped.current = timer.endsAt
-    if (now - timer.endsAt < 2000) playTimeUp()
-  }, [over, timer, now])
+    if (sound && now - timer.endsAt < 2000) playTimeUp()
+  }, [over, timer, now, sound])
 
   const fraction = Math.min(1, left / (limit * 1000))
   const state = over ? ' over' : seconds <= 5 && running ? ' urgent' : ''
   const status = over ? 'Tempo esgotado!' : running ? 'Correndo' : timer ? 'Pausado' : 'Pronto para começar'
 
   return (
-    <div className={`countdown${state}`} role="timer" aria-label="Cronômetro">
+    <div className={`countdown${state} ${className}`} role="timer" aria-label="Cronômetro">
       <div className="countdown-main">
         <span className="countdown-clock" aria-live={over ? 'assertive' : 'off'}>
           {over ? '0:00' : formatClock(seconds)}
@@ -51,23 +53,25 @@ export default function Countdown({ limit, timer, onStart, onPause, onReset }: P
       <div className="countdown-bar" aria-hidden="true">
         <div style={{ width: `${fraction * 100}%` }} />
       </div>
-      <div className="actions compact">
-        {!over &&
-          (running ? (
-            <button type="button" className="button" onClick={onPause}>
-              Pausar
+      {controls && (
+        <div className="actions compact">
+          {!over &&
+            (running ? (
+              <button type="button" className="button" onClick={controls.onPause}>
+                Pausar
+              </button>
+            ) : (
+              <button type="button" className="button primary" onClick={controls.onStart}>
+                {timer ? 'Continuar' : `Iniciar cronômetro`}
+              </button>
+            ))}
+          {timer && (
+            <button type="button" className="button ghost" onClick={controls.onReset}>
+              Reiniciar
             </button>
-          ) : (
-            <button type="button" className="button primary" onClick={onStart}>
-              {timer ? 'Continuar' : `Iniciar cronômetro`}
-            </button>
-          ))}
-        {timer && (
-          <button type="button" className="button ghost" onClick={onReset}>
-            Reiniciar
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

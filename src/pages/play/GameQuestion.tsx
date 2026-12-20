@@ -7,6 +7,7 @@ import { allQuestions, describeLimit, questionTimeLimit, sectionName } from '../
 import { unlockAudio } from '../../ui/beep'
 import { isRunning, pauseTimer as pause, startTimer as start } from '../../game/timer'
 import Countdown from './Countdown'
+import AudiencePanel from './AudiencePanel'
 import Scoreboard from './Scoreboard'
 
 const LETTERS = 'ABCDEF'
@@ -20,21 +21,23 @@ export default function GameQuestion({ game }: { game: Game }) {
   const limit = questionTimeLimit(quiz, section, question)
   const timer = game.timer?.questionId === question.id ? game.timer : null
   const firstOfSection = current === 0 || entries[current - 1].sectionIndex !== sectionIndex
+  const next = entries[current + 1]
 
   function update(patch: Partial<Game>) {
     saveGame({ ...game, ...patch })
   }
 
+  // Avançar ou voltar sempre leva a tela dos jogadores de volta para a pergunta.
   function forward() {
-    if (!revealed) update({ revealed: true, timer: pausedTimer() })
-    else if (isLast) update({ finished: true, timer: null })
-    else update({ current: current + 1, revealed: false, timer: null })
+    if (!revealed) update({ revealed: true, timer: pausedTimer(), audienceView: 'question' })
+    else if (isLast) update({ finished: true, timer: null, audienceView: 'question' })
+    else update({ current: current + 1, revealed: false, timer: null, audienceView: 'question' })
   }
 
   function back() {
-    if (revealed) update({ revealed: false })
+    if (revealed) update({ revealed: false, audienceView: 'question' })
     // Voltar para uma pergunta já jogada mostra a resposta, para dar para corrigir quem acertou.
-    else if (current > 0) update({ current: current - 1, revealed: true, timer: null })
+    else if (current > 0) update({ current: current - 1, revealed: true, timer: null, audienceView: 'question' })
   }
 
   /** Ao revelar a resposta, o cronômetro para onde está. */
@@ -45,7 +48,7 @@ export default function GameQuestion({ game }: { game: Game }) {
   function startTimer() {
     if (limit === null) return
     unlockAudio()
-    update({ timer: start(question.id, timer, limit) })
+    update({ timer: start(question.id, timer, limit), audienceView: 'question' })
   }
 
   function pauseTimer() {
@@ -123,12 +126,14 @@ export default function GameQuestion({ game }: { game: Game }) {
           {question.kind === 'multiple' ? (
             <ol className="answer-options">
               {question.options.map((option, index) => {
-                const state = !revealed ? '' : index === question.correctIndex ? ' correct' : ' wrong'
+                const isCorrect = index === question.correctIndex
+                const state = revealed ? (isCorrect ? ' correct' : ' wrong') : isCorrect && game.hostSeesAnswer ? ' peek' : ''
                 return (
                   <li key={index} className={`answer-option${state}`}>
                     <span className="letter">{LETTERS[index]}</span>
                     <span>{option}</span>
-                    {revealed && index === question.correctIndex && <span className="sr-only"> (correta)</span>}
+                    {!revealed && isCorrect && game.hostSeesAnswer && <span className="peek-tag">correta</span>}
+                    {revealed && isCorrect && <span className="sr-only"> (correta)</span>}
                   </li>
                 )
               })}
@@ -136,6 +141,10 @@ export default function GameQuestion({ game }: { game: Game }) {
           ) : revealed ? (
             <p className="open-answer">
               <span className="muted">Resposta:</span> <strong>{question.answer}</strong>
+            </p>
+          ) : game.hostSeesAnswer ? (
+            <p className="open-answer peek">
+              <span className="muted">Resposta (ainda não revelada):</span> <strong>{question.answer}</strong>
             </p>
           ) : (
             <p className="open-answer muted">Resposta aberta: os times escrevem a resposta.</p>
@@ -146,9 +155,8 @@ export default function GameQuestion({ game }: { game: Game }) {
               key={question.id}
               limit={limit}
               timer={timer}
-              onStart={startTimer}
-              onPause={pauseTimer}
-              onReset={() => update({ timer: null })}
+              sound
+              controls={{ onStart: startTimer, onPause: pauseTimer, onReset: () => update({ timer: null }) }}
             />
           )}
 
@@ -183,9 +191,18 @@ export default function GameQuestion({ game }: { game: Game }) {
               {forwardLabel}
             </button>
           </div>
+          {next && (
+            <p className="next-up muted">
+              <span>A seguir{next.sectionIndex !== sectionIndex ? ` (nova seção: ${sectionName(next.section, next.sectionIndex)})` : ''}:</span>{' '}
+              {next.question.text}
+            </p>
+          )}
         </section>
 
-        <Scoreboard game={game} />
+        <div className="side">
+          <AudiencePanel game={game} onChange={update} />
+          <Scoreboard game={game} />
+        </div>
       </div>
       <p className="muted shortcut-hint">Atalhos: → avança, ← volta{limit !== null ? ', espaço inicia e pausa o cronômetro' : ''}.</p>
     </main>
