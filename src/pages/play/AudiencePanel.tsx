@@ -5,6 +5,7 @@ import { openPlayerScreen, playerScreenUrl } from '../screen/openPlayerScreen'
 type Props = {
   game: Game
   onChange: (patch: Partial<Game>) => void
+  onView: (view: AudienceView) => void
 }
 
 const VIEWS: [AudienceView, string][] = [
@@ -13,7 +14,7 @@ const VIEWS: [AudienceView, string][] = [
   ['section', 'Tema da seção'],
 ]
 
-export default function AudiencePanel({ game, onChange }: Props) {
+export default function AudiencePanel({ game, onChange, onView }: Props) {
   const [blocked, setBlocked] = useState(false)
 
   return (
@@ -36,7 +37,7 @@ export default function AudiencePanel({ game, onChange }: Props) {
             type="button"
             className={`button${game.audienceView === view ? ' selected' : ''}`}
             aria-pressed={game.audienceView === view}
-            onClick={() => onChange({ audienceView: view })}
+            onClick={() => onView(view)}
           >
             {label}
           </button>

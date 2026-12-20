@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createQuestion, createSection, duplicateQuestion } from '../quiz/factory'
 import { saveQuiz } from '../quiz/storage'
 import { allQuestions, formatDuration, questionCount, questionTimeLimit, totalPoints } from '../quiz/structure'
-import type { QuestionKind, Quiz, Section } from '../quiz/types'
+import type { AutoReveal, QuestionKind, Quiz, Section } from '../quiz/types'
+import { DEFAULT_AUTO_REVEAL, MAX_REVEAL_DELAY } from '../quiz/types'
 import { validateQuiz } from '../quiz/validation'
 import { navigate, paths } from '../router'
 import { askConfirm } from '../ui/confirm'
@@ -14,6 +15,41 @@ type Props = {
   isNew: boolean
 }
 
+/** 1.5 → "1,5 s". */
+function formatSeconds(seconds: number): string {
+  return `${Number.isFinite(seconds) ? seconds.toLocaleString('pt-BR') : '?'} s`
+}
+
+function SecondsField({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string
+  hint: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <span className="seconds-input">
+        <input
+          type="number"
+          min={0}
+          max={MAX_REVEAL_DELAY}
+          step={0.5}
+          value={Number.isNaN(value) ? '' : value}
+          onChange={(event) => onChange(event.target.valueAsNumber)}
+        />
+        segundos
+      </span>
+      <span className="muted small">{hint}</span>
+    </label>
+  )
+}
+
 function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }
@@ -21,6 +57,12 @@ function plural(count: number, singular: string, pluralForm: string): string {
 export default function QuizEditor({ initial, isNew }: Props) {
   const [quiz, setQuiz] = useState(initial)
   const [showProblems, setShowProblems] = useState(false)
+  // As configurações avançadas já abrem se o quiz usa tempos diferentes do padrão.
+  const [showAdvanced, setShowAdvanced] = useState(
+    () =>
+      initial.autoReveal.questionDelay !== DEFAULT_AUTO_REVEAL.questionDelay ||
+      initial.autoReveal.optionInterval !== DEFAULT_AUTO_REVEAL.optionInterval,
+  )
 
   const dirty = JSON.stringify(quiz) !== JSON.stringify(initial)
   const validation = validateQuiz(quiz)
@@ -31,6 +73,10 @@ export default function QuizEditor({ initial, isNew }: Props) {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
+
+  function setAutoReveal(patch: Partial<AutoReveal>) {
+    setQuiz((current) => ({ ...current, autoReveal: { ...current.autoReveal, ...patch } }))
+  }
 
   function updateSections(update: (sections: Section[]) => Section[]) {
     setQuiz((current) => ({ ...current, sections: update(current.sections) }))
@@ -163,6 +209,62 @@ export default function QuizEditor({ initial, isNew }: Props) {
           <p className="muted hint">
             Vale para todas as perguntas. Cada seção, e cada pergunta, pode usar um tempo diferente.
           </p>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={quiz.autoReveal.enabled}
+              onChange={(event) => setAutoReveal({ enabled: event.target.checked })}
+            />
+            Revelar as alternativas automaticamente
+          </label>
+          <p className="muted hint">
+            {quiz.autoReveal.enabled
+              ? `Ao entrar na pergunta, aparece só o enunciado; ${formatSeconds(quiz.autoReveal.questionDelay)} depois surgem as alternativas, uma a cada ${formatSeconds(quiz.autoReveal.optionInterval)}, e o cronômetro começa sozinho.`
+              : 'Desligado: tudo aparece de uma vez e quem apresenta inicia o cronômetro.'}
+          </p>
+          <button
+            type="button"
+            className="button ghost advanced-toggle"
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced(!showAdvanced)}
+          >
+            {showAdvanced ? '▾' : '▸'} Configurações avançadas
+          </button>
+          {showAdvanced && (
+            <div className="advanced">
+              <h3>Ritmo da revelação automática</h3>
+              {!quiz.autoReveal.enabled && (
+                <p className="muted small">Só vale com "Revelar as alternativas automaticamente" ligado.</p>
+              )}
+              <div className="advanced-row">
+                <SecondsField
+                  label="Antes das alternativas"
+                  hint="Tempo só com o enunciado na tela."
+                  value={quiz.autoReveal.questionDelay}
+                  onChange={(questionDelay) => setAutoReveal({ questionDelay })}
+                />
+                <SecondsField
+                  label="Entre uma alternativa e outra"
+                  hint="Tempo até a próxima alternativa aparecer."
+                  value={quiz.autoReveal.optionInterval}
+                  onChange={(optionInterval) => setAutoReveal({ optionInterval })}
+                />
+              </div>
+              <button
+                type="button"
+                className="link-button advanced-toggle"
+                onClick={() =>
+                  setAutoReveal({
+                    questionDelay: DEFAULT_AUTO_REVEAL.questionDelay,
+                    optionInterval: DEFAULT_AUTO_REVEAL.optionInterval,
+                  })
+                }
+              >
+                Voltar aos tempos padrão ({formatSeconds(DEFAULT_AUTO_REVEAL.questionDelay)} e{' '}
+                {formatSeconds(DEFAULT_AUTO_REVEAL.optionInterval)})
+              </button>
+            </div>
+          )}
           {showProblems && validation.quiz.length > 0 && (
             <ul className="problems quiz-problems" role="alert">
               {validation.quiz.map((problem) => (

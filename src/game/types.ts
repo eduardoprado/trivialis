@@ -12,6 +12,15 @@ export type TimerState = {
   endsAt: number | null
 }
 
+/**
+ * Revelação automática da pergunta atual. startedAt é quando o enunciado apareceu;
+ * null quando ficou em espera (a tela dos jogadores saiu da pergunta antes do fim).
+ */
+export type RevealSequence = {
+  questionId: string
+  startedAt: number | null
+}
+
 /** O que a tela dos jogadores mostra durante a partida. */
 export type AudienceView = 'question' | 'scoreboard' | 'section'
 
@@ -26,6 +35,7 @@ export type Game = {
   finished: boolean
   startedAt: number
   timer: TimerState | null
+  sequence: RevealSequence | null
   audienceView: AudienceView
   /** Na tela de controle, mostrar a resposta certa antes de revelar. */
   hostSeesAnswer: boolean

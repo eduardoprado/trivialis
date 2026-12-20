@@ -22,6 +22,13 @@ function parseTimer(raw: unknown): TimerState | null {
   return { questionId: t.questionId, remainingMs: t.remainingMs, endsAt: typeof t.endsAt === 'number' ? t.endsAt : null }
 }
 
+function parseSequence(raw: unknown): Game['sequence'] {
+  if (!raw || typeof raw !== 'object') return null
+  const s = raw as Record<string, unknown>
+  if (typeof s.questionId !== 'string') return null
+  return { questionId: s.questionId, startedAt: typeof s.startedAt === 'number' ? s.startedAt : null }
+}
+
 function parseGame(raw: unknown): Game | null {
   if (!raw || typeof raw !== 'object') return null
   const g = raw as Record<string, unknown>
@@ -43,6 +50,7 @@ function parseGame(raw: unknown): Game | null {
     finished: g.finished === true,
     startedAt: typeof g.startedAt === 'number' ? g.startedAt : Date.now(),
     timer: parseTimer(g.timer),
+    sequence: parseSequence(g.sequence),
     audienceView: g.audienceView === 'scoreboard' || g.audienceView === 'section' ? g.audienceView : 'question',
     hostSeesAnswer: g.hostSeesAnswer !== false,
   }

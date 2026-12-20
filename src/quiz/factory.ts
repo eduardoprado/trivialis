@@ -1,4 +1,5 @@
 import type { Question, QuestionKind, Quiz, Section } from './types'
+import { DEFAULT_AUTO_REVEAL } from './types'
 
 export function newId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -25,6 +26,7 @@ export function createQuiz(): Quiz {
     title: '',
     description: '',
     timeLimit: 'none',
+    autoReveal: { ...DEFAULT_AUTO_REVEAL },
     sections: [createSection()],
     createdAt: now,
     updatedAt: now,

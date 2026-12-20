@@ -28,6 +28,8 @@ export default function Countdown({ limit, timer, controls, sound = false, class
   }, [running, timer])
 
   const left = remainingMs(timer, limit, now)
+  // Marcado para começar sozinho (revelação automática): o fim está mais longe do que o tempo da pergunta.
+  const pending = timer !== null && timer.endsAt !== null && timer.endsAt - now > timer.remainingMs
   const over = running && left <= 0
   const seconds = Math.ceil(left / 1000)
 
@@ -39,8 +41,16 @@ export default function Countdown({ limit, timer, controls, sound = false, class
   }, [over, timer, now, sound])
 
   const fraction = Math.min(1, left / (limit * 1000))
-  const state = over ? ' over' : seconds <= 5 && running ? ' urgent' : ''
-  const status = over ? 'Tempo esgotado!' : running ? 'Correndo' : timer ? 'Pausado' : 'Pronto para começar'
+  const state = over ? ' over' : pending ? ' pending' : seconds <= 5 && running ? ' urgent' : ''
+  const status = over
+    ? 'Tempo esgotado!'
+    : pending
+      ? 'Começa depois das alternativas'
+      : running
+        ? 'Correndo'
+        : timer
+          ? 'Pausado'
+          : 'Pronto para começar'
 
   return (
     <div className={`countdown${state} ${className}`} role="timer" aria-label="Cronômetro">
@@ -56,7 +66,11 @@ export default function Countdown({ limit, timer, controls, sound = false, class
       {controls && (
         <div className="actions compact">
           {!over &&
-            (running ? (
+            (pending ? (
+              <button type="button" className="button primary" onClick={controls.onStart}>
+                Começar agora
+              </button>
+            ) : running ? (
               <button type="button" className="button" onClick={controls.onPause}>
                 Pausar
               </button>

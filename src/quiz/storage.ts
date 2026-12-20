@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { Question, Quiz, Section, TimeLimit } from './types'
+import type { AutoReveal, Question, Quiz, Section, TimeLimit } from './types'
+import { DEFAULT_AUTO_REVEAL } from './types'
 
 const STORAGE_KEY = 'trivialis:quizzes:v1'
 
@@ -48,6 +49,20 @@ function parseSection(raw: unknown): Section | null {
   return { id: s.id, title: isString(s.title) ? s.title : '', timeLimit: parseTimeLimit(s.timeLimit), questions }
 }
 
+function parseDelay(raw: unknown, fallback: number): number {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : fallback
+}
+
+function parseAutoReveal(raw: unknown): AutoReveal {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_AUTO_REVEAL }
+  const a = raw as Record<string, unknown>
+  return {
+    enabled: a.enabled === true,
+    questionDelay: parseDelay(a.questionDelay, DEFAULT_AUTO_REVEAL.questionDelay),
+    optionInterval: parseDelay(a.optionInterval, DEFAULT_AUTO_REVEAL.optionInterval),
+  }
+}
+
 export function parseQuiz(raw: unknown): Quiz | null {
   if (!raw || typeof raw !== 'object') return null
   const q = raw as Record<string, unknown>
@@ -71,6 +86,7 @@ export function parseQuiz(raw: unknown): Quiz | null {
     title: q.title,
     description: isString(q.description) ? q.description : '',
     timeLimit: quizLimit === 'inherit' ? 'none' : quizLimit,
+    autoReveal: parseAutoReveal(q.autoReveal),
     sections,
     createdAt: typeof q.createdAt === 'number' ? q.createdAt : Date.now(),
     updatedAt: typeof q.updatedAt === 'number' ? q.updatedAt : Date.now(),

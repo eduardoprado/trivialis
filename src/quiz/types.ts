@@ -35,12 +35,26 @@ export type Section = {
   questions: Question[]
 }
 
+/**
+ * Revelação automática: ao entrar na pergunta aparece só o enunciado; depois de `questionDelay`
+ * segundos surgem as alternativas, uma a cada `optionInterval` segundos, e então o cronômetro começa.
+ */
+export type AutoReveal = {
+  enabled: boolean
+  questionDelay: number
+  optionInterval: number
+}
+
+export const DEFAULT_AUTO_REVEAL: AutoReveal = { enabled: false, questionDelay: 3, optionInterval: 1.5 }
+export const MAX_REVEAL_DELAY = 30
+
 export type Quiz = {
   id: string
   title: string
   description: string
   /** Tempo padrão de todas as perguntas; o quiz não tem de quem herdar. */
   timeLimit: number | 'none'
+  autoReveal: AutoReveal
   sections: Section[]
   createdAt: number
   updatedAt: number

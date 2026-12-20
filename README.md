@@ -10,6 +10,7 @@ A versão atual é só front-end: não há back-end nem banco de dados, e tudo r
 - Perguntas de múltipla escolha (2 a 6 alternativas, uma correta) ou de resposta aberta.
 - Pontuação por pergunta, reordenação e duplicação de perguntas.
 - Seções temáticas (rodadas) dentro do quiz: criar, renomear, reordenar e mover perguntas entre elas.
+- Revelação automática (opcional, por quiz): ao entrar na pergunta aparece só o enunciado, depois as alternativas uma a uma, e o cronômetro começa sozinho. Os tempos (padrão: 3 s e 1,5 s) ficam nas configurações avançadas do editor.
 - Cronômetro em três níveis: padrão do quiz, da seção ou da pergunta. Cada nível pode herdar o tempo do nível de cima.
 - Jogar uma partida em grupo, conduzida por quem apresenta: cadastrar os times, mostrar uma pergunta por vez, revelar a resposta, marcar quem acertou e ver o placar e o resultado final (com empates). Setas → e ← avançam e voltam; espaço inicia e pausa o cronômetro, que bipa ao terminar. O resultado mostra os pontos de cada time por seção.
 - Duas telas: a de controle, de quem apresenta, e a dos jogadores, uma janela só de exibição para projetar ou compartilhar. A dos jogadores acompanha a de controle sozinha, desde que as duas estejam abertas no mesmo navegador. Quem apresenta escolhe o que ela mostra (pergunta, placar ou tema da seção) e pode ver a resposta certa antes de revelar.

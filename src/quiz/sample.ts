@@ -9,6 +9,7 @@ export function createSampleQuiz(): Quiz {
     title: 'Quiz de exemplo',
     description: 'Duas rodadas de conhecimentos gerais para testar uma partida.',
     timeLimit: 30,
+    autoReveal: { enabled: true, questionDelay: 3, optionInterval: 1.5 },
     createdAt: now,
     updatedAt: now,
     sections: [

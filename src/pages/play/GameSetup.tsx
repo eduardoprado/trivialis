@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { newId } from '../../quiz/factory'
 import { formatDuration, questionCount, questionTimeLimit, sectionName, totalPoints } from '../../quiz/structure'
 import type { Quiz } from '../../quiz/types'
+import { enterQuestion } from '../../game/sequence'
 import { saveGame } from '../../game/storage'
 import type { Team } from '../../game/types'
 import { paths } from '../../router'
@@ -40,17 +41,20 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
       setError('Há times com o mesmo nome.')
       return
     }
+    const snapshot = structuredClone(quiz)
     saveGame({
-      quiz: structuredClone(quiz),
+      quiz: snapshot,
       teams: named,
-      current: 0,
-      revealed: false,
       correct: {},
       finished: false,
       startedAt: Date.now(),
-      timer: null,
-      audienceView: 'question',
       hostSeesAnswer: true,
+      current: 0,
+      revealed: false,
+      timer: null,
+      sequence: null,
+      audienceView: 'question',
+      ...enterQuestion({ quiz: snapshot }, 0),
     })
   }
 

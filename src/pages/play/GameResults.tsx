@@ -1,4 +1,5 @@
 import { standings } from '../../game/score'
+import { enterQuestion } from '../../game/sequence'
 import { clearGame, saveGame } from '../../game/storage'
 import type { Game } from '../../game/types'
 import { questionCount, sectionName, totalPoints } from '../../quiz/structure'
@@ -24,11 +25,11 @@ export default function GameResults({ game, onChangeTeams }: Props) {
         : `Empate entre ${winners.map((row) => row.team.name).join(' e ')}!`
 
   function playAgain() {
-    saveGame({ ...game, current: 0, revealed: false, correct: {}, finished: false, startedAt: Date.now(), timer: null, audienceView: 'question' })
+    saveGame({ ...game, correct: {}, finished: false, startedAt: Date.now(), ...enterQuestion(game, 0) })
   }
 
   function review() {
-    saveGame({ ...game, finished: false, current: count - 1, revealed: true, timer: null, audienceView: 'question' })
+    saveGame({ ...game, finished: false, current: count - 1, revealed: true, timer: null, sequence: null, audienceView: 'question' })
   }
 
   function backHome() {

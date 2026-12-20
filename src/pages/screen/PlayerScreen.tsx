@@ -5,6 +5,8 @@ import type { Game } from '../../game/types'
 import { useQuizzes } from '../../quiz/storage'
 import { allQuestions, describeLimit, questionTimeLimit, sectionName } from '../../quiz/structure'
 import Countdown from '../play/Countdown'
+import { sequenceDone, sequenceFor, visibleOptions } from '../../game/sequence'
+import { useNow } from '../../ui/useNow'
 
 const LETTERS = 'ABCDEF'
 
@@ -83,6 +85,12 @@ function QuestionView({ game }: { game: Game }) {
   const limit = questionTimeLimit(game.quiz, section, question)
   const timer = game.timer?.questionId === question.id ? game.timer : null
   const { revealed } = game
+  const sequence = revealed ? null : sequenceFor(game, question)
+  const now = useNow(sequence !== null)
+  const shown = revealed ? Infinity : visibleOptions(game.quiz, question, sequence, now)
+  const ready = sequenceDone(game.quiz, question, sequence, now)
+  // O cronômetro só aparece quando começa a contar (na revelação automática, depois das alternativas).
+  const timerStarted = timer !== null && (timer.endsAt === null || timer.endsAt - now <= timer.remainingMs)
 
   return (
     <main className="ps-question">
@@ -102,8 +110,9 @@ function QuestionView({ game }: { game: Game }) {
         <ol className="ps-options" data-count={question.options.length}>
           {question.options.map((option, index) => {
             const state = !revealed ? '' : index === question.correctIndex ? ' correct' : ' wrong'
+            const hidden = index >= shown
             return (
-              <li key={index} className={`ps-option${state}`}>
+              <li key={index} className={`ps-option${state}${hidden ? ' not-yet' : ''}`} aria-hidden={hidden}>
                 <span className="letter">{LETTERS[index]}</span>
                 <span>{option}</span>
               </li>
@@ -115,11 +124,11 @@ function QuestionView({ game }: { game: Game }) {
           <span>Resposta</span>
           <strong>{question.answer}</strong>
         </p>
-      ) : (
+      ) : ready ? (
         <p className="ps-hint">Escrevam a resposta!</p>
-      )}
+      ) : null}
 
-      {limit !== null && !revealed && (
+      {limit !== null && !revealed && (sequence === null || timerStarted) && (
         <Countdown key={question.id} limit={limit} timer={timer} className="ps-countdown" />
       )}
     </main>

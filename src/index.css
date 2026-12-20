@@ -1267,3 +1267,83 @@ html.player-mode body {
     transition: none;
   }
 }
+
+/* Revelação automática */
+
+.answer-option.not-yet {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.sequence-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px dashed var(--accent);
+  font-size: 0.9rem;
+  color: var(--text-strong);
+}
+
+.countdown.pending .countdown-clock {
+  color: var(--text);
+}
+
+.ps-option {
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.ps-option.not-yet {
+  opacity: 0;
+  transform: translateY(0.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-option.not-yet {
+    transform: none;
+  }
+}
+
+.advanced-toggle {
+  align-self: flex-start;
+}
+
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.advanced h3 {
+  font-size: 1rem;
+}
+
+.advanced-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.advanced-row .field {
+  width: 13rem;
+}
+
+.seconds-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.seconds-input input {
+  width: 6rem;
+}

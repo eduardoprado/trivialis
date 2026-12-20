@@ -5,7 +5,10 @@ import { navigate, paths } from '../../router'
 import { askConfirm } from '../../ui/confirm'
 import { allQuestions, describeLimit, questionTimeLimit, sectionName } from '../../quiz/structure'
 import { unlockAudio } from '../../ui/beep'
+import { enterQuestion, sequenceDone, sequenceFor, skipSequence, visibleOptions } from '../../game/sequence'
 import { isRunning, pauseTimer as pause, startTimer as start } from '../../game/timer'
+import type { AudienceView } from '../../game/types'
+import { useNow } from '../../ui/useNow'
 import Countdown from './Countdown'
 import AudiencePanel from './AudiencePanel'
 import Scoreboard from './Scoreboard'
@@ -22,6 +25,10 @@ export default function GameQuestion({ game }: { game: Game }) {
   const timer = game.timer?.questionId === question.id ? game.timer : null
   const firstOfSection = current === 0 || entries[current - 1].sectionIndex !== sectionIndex
   const next = entries[current + 1]
+  const sequence = revealed ? null : sequenceFor(game, question)
+  const now = useNow(sequence !== null)
+  const shown = visibleOptions(quiz, question, sequence, now)
+  const inSequence = sequence !== null && !sequenceDone(quiz, question, sequence, now)
 
   function update(patch: Partial<Game>) {
     saveGame({ ...game, ...patch })
@@ -29,15 +36,30 @@ export default function GameQuestion({ game }: { game: Game }) {
 
   // Avançar ou voltar sempre leva a tela dos jogadores de volta para a pergunta.
   function forward() {
-    if (!revealed) update({ revealed: true, timer: pausedTimer(), audienceView: 'question' })
-    else if (isLast) update({ finished: true, timer: null, audienceView: 'question' })
-    else update({ current: current + 1, revealed: false, timer: null, audienceView: 'question' })
+    if (!revealed) update({ revealed: true, timer: pausedTimer(), sequence: null, audienceView: 'question' })
+    else if (isLast) update({ finished: true, timer: null, sequence: null, audienceView: 'question' })
+    else update(enterQuestion(game, current + 1))
   }
 
   function back() {
     if (revealed) update({ revealed: false, audienceView: 'question' })
     // Voltar para uma pergunta já jogada mostra a resposta, para dar para corrigir quem acertou.
-    else if (current > 0) update({ current: current - 1, revealed: true, timer: null, audienceView: 'question' })
+    else if (current > 0) update({ current: current - 1, revealed: true, timer: null, sequence: null, audienceView: 'question' })
+  }
+
+  /**
+   * Trocar o que os jogadores veem. Se a revelação automática estava no meio, ela fica em espera
+   * e recomeça do enunciado quando a pergunta volta para a tela.
+   */
+  function setView(view: AudienceView) {
+    if (view === game.audienceView) return
+    if (view !== 'question' && inSequence) {
+      update({ audienceView: view, sequence: { questionId: question.id, startedAt: null }, timer: null })
+    } else if (view === 'question' && sequence?.startedAt === null) {
+      update(enterQuestion(game, current))
+    } else {
+      update({ audienceView: view })
+    }
   }
 
   /** Ao revelar a resposta, o cronômetro para onde está. */
@@ -48,6 +70,12 @@ export default function GameQuestion({ game }: { game: Game }) {
   function startTimer() {
     if (limit === null) return
     unlockAudio()
+    // Durante a revelação automática, iniciar o cronômetro mostra logo todas as alternativas.
+    if (inSequence) {
+      const patch = skipSequence(game, question)
+      update({ ...patch, timer: patch.timer ?? start(question.id, null, limit), audienceView: 'question' })
+      return
+    }
     update({ timer: start(question.id, timer, limit), audienceView: 'question' })
   }
 
@@ -56,7 +84,7 @@ export default function GameQuestion({ game }: { game: Game }) {
   }
 
   function toggleTimer() {
-    if (isRunning(timer)) pauseTimer()
+    if (isRunning(timer) && !inSequence) pauseTimer()
     else startTimer()
   }
 
@@ -79,8 +107,9 @@ export default function GameQuestion({ game }: { game: Game }) {
       const target = event.target as HTMLElement | null
       if (target?.closest('input, textarea, select')) return
       if (event.key === ' ') {
-        // Espaço num botão aperta o botão; fora deles, liga e pausa o cronômetro.
-        if (target?.closest('button, a') || revealed || limit === null) return
+        // Com cronômetro, espaço sempre o controla, mesmo com o foco num botão: o botão de avançar
+        // muda de função ("Revelar resposta") e apertá-lo sem querer entregaria a resposta.
+        if (revealed || limit === null) return
         toggleTimer()
       } else if (event.key === 'ArrowRight') forward()
       else if (event.key === 'ArrowLeft') back()
@@ -128,8 +157,9 @@ export default function GameQuestion({ game }: { game: Game }) {
               {question.options.map((option, index) => {
                 const isCorrect = index === question.correctIndex
                 const state = revealed ? (isCorrect ? ' correct' : ' wrong') : isCorrect && game.hostSeesAnswer ? ' peek' : ''
+                const notYet = !revealed && index >= shown ? ' not-yet' : ''
                 return (
-                  <li key={index} className={`answer-option${state}`}>
+                  <li key={index} className={`answer-option${state}${notYet}`}>
                     <span className="letter">{LETTERS[index]}</span>
                     <span>{option}</span>
                     {!revealed && isCorrect && game.hostSeesAnswer && <span className="peek-tag">correta</span>}
@@ -148,6 +178,23 @@ export default function GameQuestion({ game }: { game: Game }) {
             </p>
           ) : (
             <p className="open-answer muted">Resposta aberta: os times escrevem a resposta.</p>
+          )}
+
+          {inSequence && (
+            <div className="sequence-status" role="status">
+              <span>
+                {sequence?.startedAt === null
+                  ? 'Revelação automática em espera: começa quando a pergunta voltar para a tela dos jogadores.'
+                  : shown === 0
+                    ? 'Os jogadores estão vendo só o enunciado…'
+                    : `Mostrando as alternativas: ${shown} de ${question.kind === 'multiple' ? question.options.length : 0}…`}
+              </span>
+              {sequence?.startedAt !== null && (
+                <button type="button" className="button ghost" onClick={() => update(skipSequence(game, question))}>
+                  Mostrar tudo agora
+                </button>
+              )}
+            </div>
           )}
 
           {!revealed && limit !== null && (
@@ -200,7 +247,7 @@ export default function GameQuestion({ game }: { game: Game }) {
         </section>
 
         <div className="side">
-          <AudiencePanel game={game} onChange={update} />
+          <AudiencePanel game={game} onChange={update} onView={setView} />
           <Scoreboard game={game} />
         </div>
       </div>

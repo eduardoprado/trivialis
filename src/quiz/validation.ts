@@ -1,5 +1,5 @@
 import type { Question, Quiz, TimeLimit } from './types'
-import { MAX_OPTIONS, MAX_TIME, MIN_OPTIONS, MIN_TIME } from './types'
+import { MAX_OPTIONS, MAX_REVEAL_DELAY, MAX_TIME, MIN_OPTIONS, MIN_TIME } from './types'
 
 export function validateTimeLimit(limit: TimeLimit): string | null {
   if (typeof limit !== 'number') return null
@@ -47,6 +47,14 @@ export function validateQuiz(quiz: Quiz): QuizValidation {
   if (quiz.sections.length === 0) quizProblems.push('Adicione pelo menos uma seção.')
   const quizTime = validateTimeLimit(quiz.timeLimit)
   if (quizTime) quizProblems.push(quizTime)
+  for (const [value, label] of [
+    [quiz.autoReveal.questionDelay, 'O tempo antes das alternativas'],
+    [quiz.autoReveal.optionInterval, 'O tempo entre as alternativas'],
+  ] as const) {
+    if (!Number.isFinite(value) || value < 0 || value > MAX_REVEAL_DELAY) {
+      quizProblems.push(`${label} precisa ficar entre 0 e ${MAX_REVEAL_DELAY} segundos (configurações avançadas).`)
+    }
+  }
 
   const sections: Record<string, string[]> = {}
   const questions: Record<string, string[]> = {}
