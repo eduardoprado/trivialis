@@ -21,6 +21,7 @@ function multiple(
     correctIndex,
     points,
     timeLimit,
+    media: null,
   }
 }
 
@@ -34,6 +35,7 @@ function open([text, translatedText]: Text, [answer, translatedAnswer]: Text, po
     translatedAnswer: translatedAnswer === answer ? '' : translatedAnswer,
     points,
     timeLimit,
+    media: null,
   }
 }
 

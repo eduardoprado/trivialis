@@ -1,9 +1,24 @@
 import { allQuestions, questionTimeLimit } from '../quiz/structure'
 import type { Question, Quiz } from '../quiz/types'
+import { MUSIC_LEAD_SECONDS } from '../quiz/types'
 import type { Game, RevealSequence } from './types'
+
+/**
+ * Na pergunta de música, quanto o enunciado fica sozinho antes do trecho tocar: o mesmo tempo da
+ * revelação automática, se estiver ligada.
+ */
+export function musicLeadSeconds(quiz: Quiz): number {
+  return quiz.autoReveal.enabled ? quiz.autoReveal.questionDelay : MUSIC_LEAD_SECONDS
+}
+
+/** A revelação desta pergunta acontece sozinha? A de música sempre: o trecho toca ao entrar nela. */
+export function hasSequence(quiz: Quiz, question: Question): boolean {
+  return question.kind === 'music' || quiz.autoReveal.enabled
+}
 
 /** Quanto dura a revelação da pergunta, em ms, do enunciado até o cronômetro começar. */
 export function sequenceDurationMs(quiz: Quiz, question: Question): number {
+  if (question.kind === 'music') return (musicLeadSeconds(quiz) + question.clipDuration) * 1000
   const { questionDelay, optionInterval } = quiz.autoReveal
   const options = question.kind === 'multiple' ? question.options.length : 0
   return (questionDelay + Math.max(0, options - 1) * optionInterval) * 1000
@@ -29,6 +44,16 @@ export function visibleOptions(quiz: Quiz, question: Question, sequence: RevealS
   return Math.min(total, Math.floor(elapsed / interval) + 1)
 }
 
+/**
+ * Quando o trecho da música toca (ms do relógio), ou null se não for tocar: pergunta de outro tipo,
+ * sem revelação em andamento ou revelação em espera.
+ */
+export function musicWindow(quiz: Quiz, question: Question, sequence: RevealSequence | null): { from: number; to: number } | null {
+  if (question.kind !== 'music' || !sequence || sequence.startedAt === null) return null
+  const from = sequence.startedAt + musicLeadSeconds(quiz) * 1000
+  return { from, to: from + question.clipDuration * 1000 }
+}
+
 /** Se a revelação já terminou (ou não existe). */
 export function sequenceDone(quiz: Quiz, question: Question, sequence: RevealSequence | null, now: number): boolean {
   if (!sequence) return true
@@ -43,7 +68,7 @@ export function sequenceDone(quiz: Quiz, question: Question, sequence: RevealSeq
 export function enterQuestion(game: Pick<Game, 'quiz'>, index: number, now = Date.now()): Partial<Game> {
   const { question, section } = allQuestions(game.quiz)[index]
   const base = { current: index, revealed: false, audienceView: 'question' as const }
-  if (!game.quiz.autoReveal.enabled) return { ...base, timer: null, sequence: null }
+  if (!hasSequence(game.quiz, question)) return { ...base, timer: null, sequence: null }
   const limit = questionTimeLimit(game.quiz, section, question)
   const startsAt = now + sequenceDurationMs(game.quiz, question)
   return {

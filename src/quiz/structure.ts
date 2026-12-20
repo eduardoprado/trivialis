@@ -1,4 +1,4 @@
-import type { Question, Quiz, Section } from './types'
+import type { MusicQuestion, Question, Quiz, Section } from './types'
 
 export type QuestionEntry = {
   question: Question
@@ -53,4 +53,10 @@ export function formatClock(seconds: number): string {
 
 export function describeLimit(limit: number | null): string {
   return limit === null ? 'sem cronômetro' : formatDuration(limit)
+}
+
+/** Linhas da resposta da pergunta de música, sem as vazias: música; artista; álbum · ano. */
+export function musicAnswerLines(question: MusicQuestion): { title: string; artist: string; details: string } {
+  const details = [question.album.trim(), question.year.trim()].filter(Boolean).join(' · ')
+  return { title: question.songTitle.trim(), artist: question.artist.trim(), details }
 }

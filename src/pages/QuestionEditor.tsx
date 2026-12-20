@@ -2,6 +2,8 @@ import { changeQuestionKind } from '../quiz/factory'
 import { languageName, languageTag } from '../quiz/languages'
 import BilingualField, { type EditorLanguages } from './BilingualField'
 import type { Question, QuestionKind } from '../quiz/types'
+import MediaField from './MediaField'
+import MusicQuestionFields from './MusicQuestionFields'
 import TimeLimitField from './TimeLimitField'
 import { MAX_OPTIONS, MIN_OPTIONS } from '../quiz/types'
 
@@ -96,6 +98,7 @@ export default function QuestionEditor({
             [
               ['multiple', 'Múltipla escolha'],
               ['open', 'Resposta aberta'],
+              ['music', 'Qual é a música?'],
             ] as [QuestionKind, string][]
           ).map(([kind, label]) => (
             <label key={kind} className={question.kind === kind ? 'selected' : undefined}>
@@ -134,13 +137,17 @@ export default function QuestionEditor({
         rows={2}
         value={question.text}
         translated={question.translatedText}
-        placeholder="Ex.: Qual é o maior planeta do Sistema Solar?"
+        placeholder={question.kind === 'music' ? 'Ex.: Preste atenção: qual é a banda?' : 'Ex.: Qual é o maior planeta do Sistema Solar?'}
         translatedPlaceholder={second ? `O mesmo enunciado em ${languageName(second)}` : undefined}
         onChange={(text) => onChange({ ...question, text })}
         onTranslatedChange={(translatedText) => onChange({ ...question, translatedText })}
       />
 
-      {question.kind === 'multiple' ? (
+      {question.kind !== 'music' && <MediaField media={question.media} onChange={(media) => onChange({ ...question, media })} />}
+
+      {question.kind === 'music' ? (
+        <MusicQuestionFields question={question} prefix={prefix} onChange={onChange} />
+      ) : question.kind === 'multiple' ? (
         <fieldset className="options">
           <legend>Alternativas (marque a correta)</legend>
           {question.options.map((option, optionIndex) => (

@@ -5,6 +5,16 @@
  */
 export type TimeLimit = number | 'inherit' | 'none'
 
+export type MediaKind = 'image' | 'audio'
+
+/** Imagem ou música da pergunta. O arquivo fica no IndexedDB (veja quiz/media.ts), com este id. */
+export type QuestionMedia = {
+  id: string
+  kind: MediaKind
+  /** Nome original do arquivo, para quem edita reconhecer. */
+  name: string
+}
+
 type QuestionBase = {
   id: string
   text: string
@@ -12,6 +22,7 @@ type QuestionBase = {
   translatedText: string
   points: number
   timeLimit: TimeLimit
+  media: QuestionMedia | null
 }
 
 export type MultipleChoiceQuestion = QuestionBase & {
@@ -29,7 +40,34 @@ export type OpenQuestion = QuestionBase & {
   translatedAnswer: string
 }
 
-export type Question = MultipleChoiceQuestion | OpenQuestion
+/** De onde vem a música: um vídeo do YouTube (precisa de internet na hora) ou um arquivo de áudio. */
+export type MusicSource = 'youtube' | 'file'
+
+/**
+ * "Qual é a música?": ao entrar na pergunta, o enunciado aparece e o trecho toca sozinho por
+ * `clipDuration` segundos a partir de `clipStart`; depois começa o cronômetro. A resposta mostra
+ * a capa e as informações da música.
+ */
+export type MusicQuestion = QuestionBase & {
+  kind: 'music'
+  source: MusicSource
+  /** Link do vídeo, como foi colado. */
+  youtubeUrl: string
+  /** Arquivo de áudio, quando a fonte é 'file'. */
+  audio: QuestionMedia | null
+  /** Onde o trecho começa, em segundos. */
+  clipStart: number
+  /** Quanto tempo o trecho toca, em segundos. */
+  clipDuration: number
+  songTitle: string
+  artist: string
+  album: string
+  year: string
+  /** Capa do álbum. Sem ela, vale a miniatura do vídeo do YouTube. */
+  cover: QuestionMedia | null
+}
+
+export type Question = MultipleChoiceQuestion | OpenQuestion | MusicQuestion
 
 export type QuestionKind = Question['kind']
 
@@ -95,6 +133,11 @@ export type Quiz = {
 
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 6
+
+export const DEFAULT_CLIP_DURATION = 15
+export const MAX_CLIP_DURATION = 600
+/** Com a revelação automática desligada, quanto o enunciado fica sozinho antes da música tocar. */
+export const MUSIC_LEAD_SECONDS = 2
 
 export const MIN_TIME = 5
 export const MAX_TIME = 3600

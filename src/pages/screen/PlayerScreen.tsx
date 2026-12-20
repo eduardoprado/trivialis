@@ -5,11 +5,15 @@ import type { Game } from '../../game/types'
 import { languageTag, SCREEN_WORDS, secondLanguage, translationOf } from '../../quiz/languages'
 import { useQuizzes } from '../../quiz/storage'
 import type { Language, Quiz } from '../../quiz/types'
-import { allQuestions, describeLimit, questionTimeLimit, sectionName } from '../../quiz/structure'
+import { allQuestions, describeLimit, musicAnswerLines, questionTimeLimit, sectionName } from '../../quiz/structure'
 import Countdown from '../play/Countdown'
 import FinalScreen from './FinalScreen'
-import { sequenceDone, sequenceFor, visibleOptions } from '../../game/sequence'
+import { musicWindow, sequenceDone, sequenceFor, visibleOptions } from '../../game/sequence'
 import { useNow } from '../../ui/useNow'
+import { useMediaUrl } from '../../quiz/media'
+import type { MusicQuestion } from '../../quiz/types'
+import { CoverImage } from '../../ui/cover'
+import type { ScreenWords } from '../../quiz/languages'
 
 const LETTERS = 'ABCDEF'
 
@@ -179,7 +183,31 @@ function QuestionView({ game }: { game: Game }) {
         )}
       </div>
 
-      {question.kind === 'multiple' ? (
+      {question.media?.kind === 'image' && <QuestionImage key={question.media.id} id={question.media.id} name={question.media.name} />}
+      {question.media?.kind === 'audio' && (
+        <p className="ps-listen">
+          <span className="ps-listen-icon" aria-hidden="true">
+            ♪
+          </span>
+          {words.listen}
+          {words2 && <span className="ps-second"> · {words2.listen}</span>}
+        </p>
+      )}
+
+      {question.kind === 'music' && !revealed && (
+        <MusicListen key={`listen-${question.id}`} window={musicWindow(game.quiz, question, sequence)} now={now} words={words} words2={words2} />
+      )}
+
+      {question.kind === 'music' ? (
+        revealed ? (
+          <MusicAnswer question={question} />
+        ) : ready ? (
+          <p className="ps-hint">
+            {words.writeAnswer}
+            {words2 && <span className="ps-second ps-block">{words2.writeAnswer}</span>}
+          </p>
+        ) : null
+      ) : question.kind === 'multiple' ? (
         // A chave pela pergunta monta alternativas novas a cada pergunta: reaproveitar as da anterior
         // faria os textos novos aparecerem durante a transição de sumir.
         <ol key={`options-${question.id}`} className="ps-options" data-count={question.options.length}>
@@ -262,5 +290,62 @@ function FullscreenButton() {
     <button type="button" className="button ghost ps-fullscreen" onClick={toggle}>
       {full ? 'Sair da tela cheia' : 'Tela cheia'}
     </button>
+  )
+}
+
+/** Imagem da pergunta, do maior tamanho que couber sem empurrar as alternativas para fora da tela. */
+function QuestionImage({ id, name }: { id: string; name: string }) {
+  const source = useMediaUrl(id)
+  if (source.status !== 'ready') return null
+  return (
+    <div className="ps-media">
+      <img src={source.url} alt={name} />
+    </div>
+  )
+}
+
+/** Durante o trecho da pergunta de música: o aviso para ouvir e quanto falta. */
+function MusicListen({
+  window,
+  now,
+  words,
+  words2,
+}: {
+  window: { from: number; to: number } | null
+  now: number
+  words: ScreenWords
+  words2: ScreenWords | null
+}) {
+  if (!window || now >= window.to) return null
+  const playing = now >= window.from
+  const progress = playing ? ((now - window.from) / (window.to - window.from)) * 100 : 0
+  return (
+    <div className={`ps-music${playing ? ' playing' : ''}`}>
+      <p className="ps-listen">
+        <span className="ps-listen-icon" aria-hidden="true">
+          ♪
+        </span>
+        {words.listen}
+        {words2 && <span className="ps-second"> · {words2.listen}</span>}
+      </p>
+      <div className="ps-music-progress" aria-hidden="true">
+        <div style={{ width: `${progress}%` }} />
+      </div>
+    </div>
+  )
+}
+
+/** Resposta da pergunta de música: a capa e as informações. */
+function MusicAnswer({ question }: { question: MusicQuestion }) {
+  const { title, artist, details } = musicAnswerLines(question)
+  return (
+    <div className="ps-music-answer">
+      <CoverImage question={question} />
+      <div className="ps-music-info">
+        {title && <strong>{title}</strong>}
+        {artist && <span className="ps-music-artist">{artist}</span>}
+        {details && <span className="ps-music-details">{details}</span>}
+      </div>
+    </div>
   )
 }

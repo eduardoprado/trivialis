@@ -33,6 +33,8 @@ export type ScreenWords = {
   points: (n: number) => string
   answer: string
   writeAnswer: string
+  /** Aviso para ouvir a música da pergunta. */
+  listen: string
   section: (n: number, total: number) => string
   questions: (n: number) => string
   winnersAre: string
@@ -57,6 +59,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
     points: (n) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`,
     answer: 'Resposta',
     writeAnswer: 'Escrevam a resposta!',
+    listen: 'Ouçam!',
     section: (n, total) => `Seção ${n} de ${total}`,
     questions: (n) => `${n} ${n === 1 ? 'pergunta' : 'perguntas'}`,
     winnersAre: 'E os vencedores são…',
@@ -78,6 +81,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
     points: (n) => `${n} ${n === 1 ? 'point' : 'points'}`,
     answer: 'Answer',
     writeAnswer: 'Write down your answer!',
+    listen: 'Listen!',
     section: (n, total) => `Round ${n} of ${total}`,
     questions: (n) => `${n} ${n === 1 ? 'question' : 'questions'}`,
     winnersAre: 'And the winners are…',
@@ -99,6 +103,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
     points: (n) => `${n} ${n === 1 ? 'punto' : 'puntos'}`,
     answer: 'Respuesta',
     writeAnswer: '¡Escriban la respuesta!',
+    listen: '¡Escuchen!',
     section: (n, total) => `Ronda ${n} de ${total}`,
     questions: (n) => `${n} ${n === 1 ? 'pregunta' : 'preguntas'}`,
     winnersAre: 'Y los ganadores son…',
@@ -120,6 +125,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
     points: (n) => `${n} ${n === 1 ? 'point' : 'points'}`,
     answer: 'Réponse',
     writeAnswer: 'Écrivez votre réponse !',
+    listen: 'Écoutez !',
     section: (n, total) => `Manche ${n} sur ${total}`,
     questions: (n) => `${n} ${n === 1 ? 'question' : 'questions'}`,
     winnersAre: 'Et les gagnants sont…',
@@ -141,6 +147,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
     points: (n) => `${n} ${n === 1 ? 'punto' : 'punti'}`,
     answer: 'Risposta',
     writeAnswer: 'Scrivete la risposta!',
+    listen: 'Ascoltate!',
     section: (n, total) => `Round ${n} di ${total}`,
     questions: (n) => `${n} ${n === 1 ? 'domanda' : 'domande'}`,
     winnersAre: 'E i vincitori sono…',
@@ -162,6 +169,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
     points: (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`,
     answer: 'Antwort',
     writeAnswer: 'Schreibt eure Antwort auf!',
+    listen: 'Hört zu!',
     section: (n, total) => `Runde ${n} von ${total}`,
     questions: (n) => `${n} ${n === 1 ? 'Frage' : 'Fragen'}`,
     winnersAre: 'Und die Gewinner sind…',

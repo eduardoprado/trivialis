@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { AutoReveal, Language, Languages, Question, Quiz, Section, TimeLimit } from './types'
-import { DEFAULT_AUTO_REVEAL, DEFAULT_LANGUAGES, LANGUAGES } from './types'
+import type { AutoReveal, Language, Languages, Question, QuestionMedia, Quiz, Section, TimeLimit } from './types'
+import { DEFAULT_AUTO_REVEAL, DEFAULT_CLIP_DURATION, DEFAULT_LANGUAGES, LANGUAGES } from './types'
 
 const STORAGE_KEY = 'trivialis:quizzes:v1'
 
@@ -42,6 +42,13 @@ function parseLanguages(raw: unknown): Languages {
   }
 }
 
+function parseMedia(raw: unknown): QuestionMedia | null {
+  if (!raw || typeof raw !== 'object') return null
+  const m = raw as Record<string, unknown>
+  if (!isString(m.id) || (m.kind !== 'image' && m.kind !== 'audio')) return null
+  return { id: m.id, kind: m.kind, name: stringOr(m.name) }
+}
+
 function parseQuestion(raw: unknown): Question | null {
   if (!raw || typeof raw !== 'object') return null
   const q = raw as Record<string, unknown>
@@ -52,6 +59,7 @@ function parseQuestion(raw: unknown): Question | null {
     translatedText: stringOr(q.translatedText),
     points: q.points,
     timeLimit: parseTimeLimit(q.timeLimit),
+    media: parseMedia(q.media),
   }
   if (q.kind === 'multiple') {
     if (!Array.isArray(q.options) || !q.options.every(isString)) return null
@@ -62,6 +70,25 @@ function parseQuestion(raw: unknown): Question | null {
   if (q.kind === 'open') {
     if (!isString(q.answer)) return null
     return { ...base, kind: 'open', answer: q.answer, translatedAnswer: stringOr(q.translatedAnswer) }
+  }
+  if (q.kind === 'music') {
+    const clipStart = typeof q.clipStart === 'number' && Number.isFinite(q.clipStart) && q.clipStart >= 0 ? q.clipStart : 0
+    const clipDuration = typeof q.clipDuration === 'number' && Number.isFinite(q.clipDuration) ? q.clipDuration : DEFAULT_CLIP_DURATION
+    return {
+      ...base,
+      media: null,
+      kind: 'music',
+      source: q.source === 'file' ? 'file' : 'youtube',
+      youtubeUrl: stringOr(q.youtubeUrl),
+      audio: parseMedia(q.audio),
+      clipStart,
+      clipDuration,
+      songTitle: stringOr(q.songTitle),
+      artist: stringOr(q.artist),
+      album: stringOr(q.album),
+      year: stringOr(q.year),
+      cover: parseMedia(q.cover),
+    }
   }
   return null
 }
