@@ -33,6 +33,11 @@ export type Game = {
   /** Para cada pergunta, os ids dos times que acertaram. */
   correct: Record<string, string[]>
   finished: boolean
+  /**
+   * Revelação do pódio na tela dos jogadores, depois do fim: 0 é o suspense, e cada passo
+   * mostra mais um degrau (3º, 2º, 1º) e, por fim, a classificação completa. Ver game/podium.ts.
+   */
+  podiumStage: number
   startedAt: number
   timer: TimerState | null
   sequence: RevealSequence | null

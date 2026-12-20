@@ -1,4 +1,5 @@
-import type { Question, Quiz, TimeLimit } from './types'
+import { languageName, secondLanguage } from './languages'
+import type { Language, Question, Quiz, TimeLimit } from './types'
 import { MAX_OPTIONS, MAX_REVEAL_DELAY, MAX_TIME, MIN_OPTIONS, MIN_TIME } from './types'
 
 export function validateTimeLimit(limit: TimeLimit): string | null {
@@ -9,9 +10,11 @@ export function validateTimeLimit(limit: TimeLimit): string | null {
   return null
 }
 
-export function validateQuestion(question: Question): string[] {
+/** `second`: a segunda língua do quiz bilíngue, que também precisa do enunciado. */
+export function validateQuestion(question: Question, second: Language | null = null): string[] {
   const problems: string[] = []
   if (!question.text.trim()) problems.push('Escreva o enunciado da pergunta.')
+  if (second && !question.translatedText.trim()) problems.push(`Escreva o enunciado em ${languageName(second)}.`)
   if (!Number.isInteger(question.points) || question.points < 1) {
     problems.push('A pontuação precisa ser um número inteiro maior que zero.')
   }
@@ -45,6 +48,11 @@ export function validateQuiz(quiz: Quiz): QuizValidation {
   const quizProblems: string[] = []
   if (!quiz.title.trim()) quizProblems.push('Dê um título ao quiz.')
   if (quiz.sections.length === 0) quizProblems.push('Adicione pelo menos uma seção.')
+  const second = secondLanguage(quiz)
+  if (quiz.languages.bilingual && quiz.languages.primary === quiz.languages.secondary) {
+    quizProblems.push('Escolha duas línguas diferentes para o quiz bilíngue.')
+  }
+  if (second && !quiz.translatedTitle.trim()) quizProblems.push(`Escreva o título em ${languageName(second)}.`)
   const quizTime = validateTimeLimit(quiz.timeLimit)
   if (quizTime) quizProblems.push(quizTime)
   for (const [value, label] of [
@@ -61,11 +69,14 @@ export function validateQuiz(quiz: Quiz): QuizValidation {
   for (const section of quiz.sections) {
     const problems: string[] = []
     if (section.questions.length === 0) problems.push('Adicione pelo menos uma pergunta a esta seção, ou remova a seção.')
+    if (second && section.title.trim() && !section.translatedTitle.trim()) {
+      problems.push(`Escreva o tema da seção em ${languageName(second)}.`)
+    }
     const time = validateTimeLimit(section.timeLimit)
     if (time) problems.push(time)
     if (problems.length > 0) sections[section.id] = problems
     for (const question of section.questions) {
-      const questionProblems = validateQuestion(question)
+      const questionProblems = validateQuestion(question, second)
       if (questionProblems.length > 0) questions[question.id] = questionProblems
     }
   }

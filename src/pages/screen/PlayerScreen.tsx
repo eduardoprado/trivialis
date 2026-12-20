@@ -2,13 +2,34 @@ import { useEffect, useState } from 'react'
 import { standings } from '../../game/score'
 import { useGames } from '../../game/storage'
 import type { Game } from '../../game/types'
+import { languageTag, SCREEN_WORDS, secondLanguage, translationOf } from '../../quiz/languages'
 import { useQuizzes } from '../../quiz/storage'
+import type { Language, Quiz } from '../../quiz/types'
 import { allQuestions, describeLimit, questionTimeLimit, sectionName } from '../../quiz/structure'
 import Countdown from '../play/Countdown'
+import FinalScreen from './FinalScreen'
 import { sequenceDone, sequenceFor, visibleOptions } from '../../game/sequence'
 import { useNow } from '../../ui/useNow'
 
 const LETTERS = 'ABCDEF'
+
+/** Línguas da tela: os textos fixos saem na primeira e, no quiz bilíngue, também na segunda. */
+function screenLanguages(quiz: Quiz) {
+  const second = secondLanguage(quiz)
+  const primary: Language = second ? quiz.languages.primary : 'pt'
+  return { second, words: SCREEN_WORDS[primary], words2: second ? SCREEN_WORDS[second] : null }
+}
+
+/** Texto na segunda língua, em outra cor. Não aparece se não há tradução ou se ela é igual à original. */
+function Second({ lang, original, text, className = 'ps-second' }: { lang: Language | null; original: string; text: string; className?: string }) {
+  const translated = lang ? translationOf(original, text) : null
+  if (!lang || translated === null) return null
+  return (
+    <span className={className} lang={lang}>
+      {translated}
+    </span>
+  )
+}
 
 /** Janela só de exibição para projetar ou compartilhar. Acompanha a tela de controle pelo armazenamento do navegador. */
 export default function PlayerScreen({ quizId }: { quizId: string }) {
@@ -28,14 +49,21 @@ export default function PlayerScreen({ quizId }: { quizId: string }) {
   let content
   if (!game) {
     content = quiz ? (
-      <Splash kicker="Em instantes" title={quiz.title} detail={quiz.description || 'A partida já vai começar.'} />
+      <Splash
+        kicker="Em instantes"
+        title={quiz.title}
+        detail={quiz.description || 'A partida já vai começar.'}
+        second={secondLanguage(quiz)}
+        translatedTitle={quiz.translatedTitle}
+        translatedDetail={quiz.description ? quiz.translatedDescription : ''}
+      />
     ) : (
       <Splash kicker="Trivialis" title="Quiz não encontrado" detail="Abra a tela dos jogadores pela partida." />
     )
   } else if (game.finished) {
-    content = <Ranking game={game} final />
+    content = <FinalScreen game={game} stage={game.podiumStage} />
   } else if (game.audienceView === 'scoreboard') {
-    content = <Ranking game={game} final={false} />
+    content = <Scoreboard game={game} />
   } else if (game.audienceView === 'section') {
     content = <SectionIntro game={game} />
   } else {
@@ -50,12 +78,30 @@ export default function PlayerScreen({ quizId }: { quizId: string }) {
   )
 }
 
-function Splash({ kicker, title, detail }: { kicker: string; title: string; detail: string }) {
+function Splash({
+  kicker,
+  title,
+  detail,
+  second = null,
+  translatedTitle = '',
+  translatedDetail = '',
+}: {
+  kicker: string
+  title: string
+  detail: string
+  second?: Language | null
+  translatedTitle?: string
+  translatedDetail?: string
+}) {
   return (
     <main className="ps-center">
       <p className="ps-kicker">{kicker}</p>
       <h1 className="ps-huge">{title}</h1>
-      <p className="ps-detail">{detail}</p>
+      <Second lang={second} original={title} text={translatedTitle} className="ps-huge-second" />
+      <p className="ps-detail">
+        {detail}
+        <Second lang={second} original={detail} text={translatedDetail} className="ps-second ps-block" />
+      </p>
     </main>
   )
 }
@@ -65,14 +111,20 @@ function SectionIntro({ game }: { game: Game }) {
   const limits = new Set(section.questions.map((question) => questionTimeLimit(game.quiz, section, question)))
   const [only] = limits
   const timing = limits.size === 1 && only !== null ? ` · ${describeLimit(only)} por pergunta` : ''
+  const { second, words, words2 } = screenLanguages(game.quiz)
+  const total = game.quiz.sections.length
+  const count = section.questions.length
   return (
     <main className="ps-center">
       <p className="ps-kicker">
-        Seção {sectionIndex + 1} de {game.quiz.sections.length}
+        {words.section(sectionIndex + 1, total)}
+        {words2 && <span className="ps-second"> · {words2.section(sectionIndex + 1, total)}</span>}
       </p>
       <h1 className="ps-huge">{sectionName(section, sectionIndex)}</h1>
+      <Second lang={second} original={section.title} text={section.title.trim() ? section.translatedTitle : ''} className="ps-huge-second" />
       <p className="ps-detail">
-        {section.questions.length} {section.questions.length === 1 ? 'pergunta' : 'perguntas'}
+        {words.questions(count)}
+        {words2 && <span className="ps-second"> · {words2.questions(count)}</span>}
         {timing}
       </p>
     </main>
@@ -91,41 +143,76 @@ function QuestionView({ game }: { game: Game }) {
   const ready = sequenceDone(game.quiz, question, sequence, now)
   // O cronômetro só aparece quando começa a contar (na revelação automática, depois das alternativas).
   const timerStarted = timer !== null && (timer.endsAt === null || timer.endsAt - now <= timer.remainingMs)
+  const { second, words, words2 } = screenLanguages(game.quiz)
+  const number = game.current + 1
+  const translatedQuestion = second ? translationOf(question.text, question.translatedText) : null
 
   return (
-    <main className="ps-question">
+    <main className={`ps-question${second ? ' bilingual' : ''}`}>
       <header className="ps-bar">
         <span>
-          {game.quiz.sections.length > 1 && <strong>{sectionName(section, sectionIndex)} · </strong>}
-          Pergunta {game.current + 1} de {entries.length}
+          {game.quiz.sections.length > 1 && (
+            <>
+              <strong>{sectionName(section, sectionIndex)}</strong>
+              {section.title.trim() && <Second lang={second} original={section.title} text={section.translatedTitle} className="ps-second ps-bar-second" />}
+              {' · '}
+            </>
+          )}
+          {words.question(number, entries.length)}
+          {words2 && <span className="ps-second"> · {words2.question(number, entries.length)}</span>}
         </span>
         <span>
-          {question.points} {question.points === 1 ? 'ponto' : 'pontos'}
+          {words.points(question.points)}
+          {words2 && <span className="ps-second"> · {words2.points(question.points)}</span>}
         </span>
       </header>
 
-      <h1 className="ps-question-text">{question.text}</h1>
+      <div className="ps-question-texts">
+        <h1 className="ps-question-text">{question.text}</h1>
+        {second && translatedQuestion && (
+          <p className="ps-question-translation" lang={second}>
+            <span className="ps-lang" aria-hidden="true">
+              {languageTag(second)}
+            </span>
+            {translatedQuestion}
+          </p>
+        )}
+      </div>
 
       {question.kind === 'multiple' ? (
-        <ol className="ps-options" data-count={question.options.length}>
+        // A chave pela pergunta monta alternativas novas a cada pergunta: reaproveitar as da anterior
+        // faria os textos novos aparecerem durante a transição de sumir.
+        <ol key={`options-${question.id}`} className="ps-options" data-count={question.options.length}>
           {question.options.map((option, index) => {
             const state = !revealed ? '' : index === question.correctIndex ? ' correct' : ' wrong'
             const hidden = index >= shown
             return (
               <li key={index} className={`ps-option${state}${hidden ? ' not-yet' : ''}`} aria-hidden={hidden}>
                 <span className="letter">{LETTERS[index]}</span>
-                <span>{option}</span>
+                <span className="ps-option-texts">
+                  <span>{option}</span>
+                  <Second lang={second} original={option} text={question.translatedOptions[index] ?? ''} />
+                </span>
               </li>
             )
           })}
         </ol>
       ) : revealed ? (
         <p className="ps-answer">
-          <span>Resposta</span>
-          <strong>{question.answer}</strong>
+          <span>
+            {words.answer}
+            {words2 && ` · ${words2.answer}`}
+          </span>
+          <span className="ps-answer-texts">
+            <strong>{question.answer}</strong>
+            <Second lang={second} original={question.answer} text={question.translatedAnswer} className="ps-second ps-answer-second" />
+          </span>
         </p>
       ) : ready ? (
-        <p className="ps-hint">Escrevam a resposta!</p>
+        <p className="ps-hint">
+          {words.writeAnswer}
+          {words2 && <span className="ps-second ps-block">{words2.writeAnswer}</span>}
+        </p>
       ) : null}
 
       {limit !== null && !revealed && (sequence === null || timerStarted) && (
@@ -135,20 +222,13 @@ function QuestionView({ game }: { game: Game }) {
   )
 }
 
-function Ranking({ game, final }: { game: Game; final: boolean }) {
+/** Placar no meio da partida. O final usa o pódio. */
+function Scoreboard({ game }: { game: Game }) {
   const rows = standings(game)
-  const leaders = rows.filter((row) => row.position === 1)
-  const title = !final
-    ? 'Placar'
-    : rows.length > 1 && leaders.length === 1
-      ? `${leaders[0].team.name} venceu!`
-      : rows.length > 1
-        ? 'Empate no topo!'
-        : 'Resultado'
   return (
     <main className="ps-ranking">
-      <p className="ps-kicker">{final ? 'Resultado final' : `Depois de ${game.current + (game.revealed ? 1 : 0)} de ${allQuestions(game.quiz).length} perguntas`}</p>
-      <h1 className="ps-title">{title}</h1>
+      <p className="ps-kicker">{`Depois de ${game.current + (game.revealed ? 1 : 0)} de ${allQuestions(game.quiz).length} perguntas`}</p>
+      <h1 className="ps-title">Placar</h1>
       <ol>
         {rows.map((row) => (
           <li key={row.team.id} className={row.position === 1 ? 'leader' : undefined}>

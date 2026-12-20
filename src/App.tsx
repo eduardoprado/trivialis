@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import QuizEditor from './pages/QuizEditor'
 import QuizList from './pages/QuizList'
 import PlayQuiz from './pages/play/PlayQuiz'
@@ -7,6 +7,9 @@ import { createQuiz } from './quiz/factory'
 import { getQuiz } from './quiz/storage'
 import { paths, useRoute } from './router'
 import ConfirmHost from './ui/ConfirmHost'
+
+/** Laboratório do pódio: só existe com `npm run dev`, e não entra no build. */
+const PodiumLab = import.meta.env.DEV ? lazy(() => import('./pages/dev/PodiumLab')) : null
 
 function NewQuiz() {
   const [quiz] = useState(createQuiz)
@@ -50,6 +53,14 @@ function Page() {
       return <PlayQuiz key={route.id} quizId={route.id} notFound={<NotFound message="Quiz não encontrado" />} />
     case 'player-screen':
       return <PlayerScreen key={route.id} quizId={route.id} />
+    case 'dev-podium':
+      return PodiumLab ? (
+        <Suspense>
+          <PodiumLab />
+        </Suspense>
+      ) : (
+        <NotFound message="Página não encontrada" />
+      )
     case 'not-found':
       return <NotFound message="Página não encontrada" />
   }

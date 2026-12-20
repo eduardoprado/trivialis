@@ -6,6 +6,7 @@ export type Route =
   | { name: 'edit-quiz'; id: string }
   | { name: 'play-quiz'; id: string }
   | { name: 'player-screen'; id: string }
+  | { name: 'dev-podium' }
   | { name: 'not-found' }
 
 function subscribe(listener: () => void): () => void {
@@ -27,6 +28,7 @@ export function parseRoute(hash: string): Route {
   if (play) return { name: 'play-quiz', id: decodeURIComponent(play[1]) }
   const screen = path.match(/^\/quizzes\/([^/]+)\/screen$/)
   if (screen) return { name: 'player-screen', id: decodeURIComponent(screen[1]) }
+  if (path === '/dev/podio' && import.meta.env.DEV) return { name: 'dev-podium' }
   return { name: 'not-found' }
 }
 

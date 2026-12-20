@@ -48,6 +48,7 @@ function parseGame(raw: unknown): Game | null {
     revealed: g.revealed === true,
     correct,
     finished: g.finished === true,
+    podiumStage: typeof g.podiumStage === 'number' && g.podiumStage >= 0 ? Math.floor(g.podiumStage) : 0,
     startedAt: typeof g.startedAt === 'number' ? g.startedAt : Date.now(),
     timer: parseTimer(g.timer),
     sequence: parseSequence(g.sequence),

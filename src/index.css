@@ -10,6 +10,9 @@
   --success: #15803d;
   --success-bg: #ecfdf3;
   --danger-bg: #fef2f2;
+  /* Segunda língua do quiz bilíngue */
+  --second: #0f766e;
+  --second-bg: #f0fdfa;
 
   font: 18px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
@@ -34,6 +37,8 @@
     --success: #4ade80;
     --success-bg: #142a1e;
     --danger-bg: #2c1618;
+    --second: #2dd4bf;
+    --second-bg: #10272a;
   }
 }
 
@@ -1346,4 +1351,956 @@ html.player-mode body {
 
 .seconds-input input {
   width: 6rem;
+}
+
+/* Quiz bilíngue */
+
+.languages-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.languages-box.on {
+  border-style: solid;
+  border-color: var(--second);
+  background: var(--second-bg);
+}
+
+.languages-box .check {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.languages-box .check input {
+  accent-color: var(--second);
+}
+
+.language-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.language-arrow {
+  padding-bottom: 0.5rem;
+  font-weight: 700;
+  color: var(--second);
+}
+
+.lang-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .lang-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lang-input {
+  position: relative;
+  display: flex;
+}
+
+.lang-input > input,
+.lang-input > textarea {
+  padding-left: 2.6rem;
+}
+
+.lang-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.lang-input > .lang-tag {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.5rem;
+  pointer-events: none;
+}
+
+.lang-input.second > input,
+.lang-input.second > textarea {
+  border-color: color-mix(in srgb, var(--second) 45%, var(--border));
+  background: var(--second-bg);
+  color: var(--second);
+  font-style: italic;
+}
+
+.lang-input.second > input::placeholder,
+.lang-input.second > textarea::placeholder {
+  color: color-mix(in srgb, var(--second) 45%, transparent);
+}
+
+.lang-input.second > .lang-tag {
+  background: var(--second);
+  color: var(--bg);
+}
+
+.option-texts {
+  flex: 1;
+}
+
+/* Quiz bilíngue: tela de controle */
+
+.second-text {
+  color: var(--second);
+  font-style: italic;
+}
+
+.question-translation {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-top: -0.5rem;
+  font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+  line-height: 1.3;
+  color: var(--second);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.question-translation .lang-tag {
+  flex-shrink: 0;
+  background: var(--second);
+  color: var(--bg);
+  font-style: normal;
+  transform: translateY(-0.15em);
+}
+
+.option-texts-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.45em;
+}
+
+/* A tradução fica ao lado da original, do mesmo tamanho, separada por uma barra. */
+.option-texts-play .second-text::before,
+.ps-option-texts .ps-second::before,
+.ps-answer-texts .ps-second::before {
+  content: '/';
+  margin-right: 0.45em;
+  color: var(--text);
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.5;
+}
+
+/* Quiz bilíngue: tela dos jogadores */
+
+.ps-second {
+  color: var(--second);
+  font-style: italic;
+}
+
+.ps-block {
+  display: block;
+}
+
+.ps-huge-second {
+  margin-top: -0.25em;
+  font-size: clamp(1.75rem, 5vw, 4.5rem);
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.1;
+  color: var(--second);
+  overflow-wrap: anywhere;
+}
+
+.ps-bar-second {
+  margin-left: 0.4em;
+  font-weight: 600;
+}
+
+.ps-question-texts {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.4rem, 1.2vh, 1rem);
+}
+
+.ps-question.bilingual .ps-question-text {
+  font-size: clamp(1.75rem, 4.3vw, 3.9rem);
+}
+
+.ps-question-translation {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding-left: clamp(0.75rem, 1.5vw, 1.25rem);
+  border-left: clamp(4px, 0.5vw, 8px) solid var(--second);
+  font-size: clamp(1.3rem, 3.2vw, 2.9rem);
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--second);
+  overflow-wrap: anywhere;
+}
+
+.ps-lang {
+  flex-shrink: 0;
+  padding: 0.1em 0.55em;
+  border-radius: 999px;
+  background: var(--second);
+  color: var(--bg);
+  font-size: 0.45em;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transform: translateY(-0.35em);
+}
+
+.ps-option-texts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.45em;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.ps-option.correct .ps-second {
+  color: var(--success);
+}
+
+.ps-answer .ps-answer-texts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.45em;
+  font-size: clamp(2rem, 6vw, 5rem);
+  color: inherit;
+}
+
+.ps-answer .ps-answer-texts strong {
+  font-size: 1em;
+}
+
+.ps-answer .ps-answer-second {
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--second);
+  overflow-wrap: anywhere;
+}
+
+/* Pódio final (tela dos jogadores). --speed acelera ou desacelera tudo (o laboratório usa). */
+
+.ps-pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.4em;
+}
+
+.ps-pair.stacked {
+  flex-direction: column;
+  align-items: center;
+}
+
+.ps-pair:not(.stacked) .ps-second::before {
+  content: '/';
+  margin-right: 0.4em;
+  color: var(--text);
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.5;
+}
+
+.podium {
+  --gold: #f5b301;
+  --silver: #b9c2cf;
+  --bronze: #cd7f32;
+  --podium-height: clamp(9rem, 38vh, 24rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.75rem, 2vh, 1.5rem);
+  overflow: hidden;
+}
+
+.podium.with-rest {
+  /* A lista do 4º em diante ocupa espaço: o pódio encolhe junto, sem animar o encolhimento. */
+  --podium-height: clamp(7rem, 28vh, 18rem);
+}
+
+.podium-title {
+  min-height: clamp(3rem, 10vh, 7rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.podium-suspense {
+  font-size: clamp(2rem, 6vw, 5rem);
+  line-height: 1.1;
+  animation: podium-breathe calc(2.4s / var(--speed, 1)) ease-in-out infinite;
+  transition: font-size calc(0.5s / var(--speed, 1)) ease;
+}
+
+.podium-suspense.small {
+  font-size: clamp(1.25rem, 3vw, 2.25rem);
+  color: var(--text);
+  animation: none;
+}
+
+.podium-champion-title {
+  font-size: clamp(2.5rem, 7vw, 6rem);
+  line-height: 1.05;
+  color: var(--gold);
+  animation: podium-pop calc(0.7s / var(--speed, 1)) cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  text-shadow: 0 0 0.6em color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+.podium-champion-title .ps-second {
+  color: var(--gold);
+  opacity: 0.85;
+}
+
+.podium-steps {
+  flex: 1;
+  width: min(100%, 72rem);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(0.5rem, 1.5vw, 1.25rem);
+  min-height: 0;
+}
+
+.podium-column {
+  flex: 0 1 22rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: clamp(0.4rem, 1vh, 0.75rem);
+}
+
+.podium-column.place-2 {
+  order: 1;
+  --medal: var(--silver);
+  --step: 0.68;
+}
+
+.podium-column.place-1 {
+  order: 2;
+  --medal: var(--gold);
+  --step: 1;
+}
+
+.podium-column.place-3 {
+  order: 3;
+  --medal: var(--bronze);
+  --step: 0.48;
+}
+
+.podium-teams {
+  /* Empate: os times do mesmo degrau ficam lado a lado. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.podium-teams > .podium-team {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+/* O time cai no degrau depois que ele termina de subir. */
+.podium-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(0.5rem, 1.5vh, 1rem) 0.75rem;
+  border: 2px solid var(--medal);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+  animation: podium-drop calc(0.7s / var(--speed, 1)) cubic-bezier(0.25, 1.5, 0.45, 1) both;
+  animation-delay: calc((0.75s + var(--i, 0) * 0.2s) / var(--speed, 1));
+}
+
+.podium-team-name {
+  font-size: clamp(1.25rem, 3.2vw, 2.75rem);
+  line-height: 1.1;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.place-1 .podium-team-name {
+  font-size: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.podium-score {
+  font-size: clamp(0.9rem, 1.8vw, 1.5rem);
+  color: var(--text);
+}
+
+/* Antes da revelação o degrau fica baixo e apagado; revelado, sobe até a altura do lugar. */
+.podium-block {
+  position: relative;
+  height: calc(var(--podium-height) * var(--step));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding-top: clamp(0.5rem, 2vh, 1.25rem);
+  border-radius: 18px 18px 0 0;
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-bottom: none;
+  color: var(--text);
+  transition:
+    height calc(0.8s / var(--speed, 1)) cubic-bezier(0.3, 1.35, 0.5, 1),
+    background-color calc(0.4s / var(--speed, 1)) ease,
+    border-color calc(0.4s / var(--speed, 1)) ease;
+}
+
+.podium-column:not(.revealed) .podium-block {
+  height: clamp(4rem, 10vh, 6rem);
+}
+
+.podium-column.revealed .podium-block {
+  /* Mesmo com pouco espaço, o degrau mais baixo ainda cabe o número e o lugar. */
+  min-height: clamp(6.5rem, 15vh, 9rem);
+  border: 2px solid var(--medal);
+  border-bottom: none;
+  background: linear-gradient(180deg, var(--medal), color-mix(in srgb, var(--medal) 55%, var(--bg)));
+  color: #1a1426;
+}
+
+.podium-number {
+  font-size: clamp(2.5rem, 7vw, 6rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.with-rest .podium-number {
+  font-size: clamp(2rem, 5vw, 4.25rem);
+}
+
+.podium-column:not(.revealed) .podium-number {
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  opacity: 0.5;
+}
+
+.podium-place {
+  font-size: clamp(0.9rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity calc(0.3s / var(--speed, 1)) ease calc(0.5s / var(--speed, 1));
+}
+
+.podium-column.revealed .podium-place {
+  opacity: 1;
+}
+
+.podium-place .ps-second,
+.podium-place .ps-second::before {
+  color: inherit;
+}
+
+.podium-place .ps-second {
+  opacity: 0.75;
+}
+
+.has-champion .place-1 .podium-block {
+  animation: podium-glow calc(2s / var(--speed, 1)) ease-in-out calc(0.8s / var(--speed, 1)) infinite;
+}
+
+.podium-rest {
+  width: min(100%, 72rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.podium-rest li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: clamp(0.9rem, 1.8vw, 1.4rem);
+  animation: podium-rise calc(0.5s / var(--speed, 1)) ease both;
+  animation-delay: calc(var(--i, 0) * 0.08s / var(--speed, 1));
+}
+
+.podium-rest-position {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.podium-rest-name {
+  color: var(--text-strong);
+}
+
+.podium-rest-score {
+  font-weight: 700;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confetti span {
+  position: absolute;
+  top: -2rem;
+  left: var(--x);
+  width: var(--w);
+  height: calc(var(--w) * 0.45);
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fall calc(var(--dur) * 1s / var(--speed, 1)) linear calc((0.9s + var(--delay) * 1s) / var(--speed, 1)) 2;
+}
+
+@keyframes podium-breathe {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes podium-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes podium-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem) scale(0.85);
+  }
+}
+
+@keyframes podium-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes podium-glow {
+  50% {
+    box-shadow: 0 0 2.5rem 0.25rem color-mix(in srgb, var(--gold) 55%, transparent);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 105vh) rotate(var(--spin));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .podium *,
+  .podium *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .confetti {
+    display: none;
+  }
+}
+
+/* Laboratório do pódio (só em desenvolvimento) */
+
+.lab {
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px dashed var(--border);
+  background: var(--surface);
+  font-size: 0.8rem;
+}
+
+.lab-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lab-toolbar select {
+  min-height: 2rem;
+  padding: 0.2rem 0.4rem;
+}
+
+.lab-stage {
+  color: var(--text-strong);
+}
+
+.lab-buttons {
+  display: inline-flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.lab-toolbar .button {
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.player-screen.lab-screen {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.podium-control {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  border-color: var(--accent);
+}
+
+.podium-control h2 {
+  font-size: 1.1rem;
+}
+
+/* Estatísticas do final (tela dos jogadores). Cores dos times: paleta categórica validada, em ordem fixa. */
+
+.final-stats {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --series-other: #9a95a8;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1.5vh, 1rem);
+  overflow: auto;
+  animation: podium-rise calc(0.5s / var(--speed, 1)) ease both;
+}
+
+@media (prefers-color-scheme: dark) {
+  .final-stats {
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+    --series-other: #6e6980;
+  }
+}
+
+.stats-title {
+  font-size: clamp(1.5rem, 3.2vw, 2.75rem);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.stats-card {
+  padding: clamp(0.6rem, 1.5vh, 1rem) clamp(0.75rem, 1.5vw, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.stats-card h2 {
+  margin-bottom: 0.4rem;
+  font-size: clamp(0.85rem, 1.5vw, 1.2rem);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stats-card .ps-pair {
+  justify-content: flex-start;
+}
+
+.stats-card .ps-pair.stacked {
+  align-items: flex-start;
+}
+
+.stats-title .ps-pair {
+  justify-content: center;
+}
+
+.rank-chart {
+  position: relative;
+}
+
+.rank-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 34vh;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.rank-grid line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.rank-grid text,
+.rank-axis {
+  fill: var(--text);
+  font-size: 18px;
+}
+
+.rank-section line {
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+}
+
+.rank-section text {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rank-crosshair {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+.rank-series polyline {
+  fill: none;
+  stroke: var(--team);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Anel da cor do fundo em volta dos pontos, para linhas sobrepostas continuarem legíveis. */
+.rank-series circle {
+  fill: var(--team);
+  stroke: var(--surface);
+  stroke-width: 2.5;
+  transition: r 0.15s ease;
+}
+
+.rank-label text {
+  fill: var(--text-strong);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.rank-hit {
+  fill: transparent;
+}
+
+.rank-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  color: var(--text-strong);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.stats-dot {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+}
+
+.stats-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.5rem, 1.5vh, 1rem);
+}
+
+/* As barras por seção ganham mais largura que os cartões de destaque. */
+.stats-bottom > .stats-card {
+  flex: 1 1 11rem;
+}
+
+.stats-bottom > .stats-card:first-child {
+  flex: 1.8 1 18rem;
+}
+
+.stats-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.stats-section h3 {
+  margin-bottom: 0.25rem;
+  font-size: clamp(0.85rem, 1.4vw, 1.1rem);
+  color: var(--text-strong);
+}
+
+.stats-section h3 .ps-pair {
+  justify-content: flex-start;
+}
+
+.stats-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.stats-bars li {
+  display: grid;
+  grid-template-columns: minmax(4rem, 7rem) 1fr 2ch;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: clamp(0.8rem, 1.3vw, 1rem);
+}
+
+.stats-bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-strong);
+}
+
+.stats-bar-track {
+  height: 0.7rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  overflow: hidden;
+}
+
+.stats-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  transform-origin: left;
+  animation: stats-grow calc(0.8s / var(--speed, 1)) cubic-bezier(0.3, 1, 0.5, 1) both;
+}
+
+.stats-bar-value {
+  text-align: right;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-question {
+  font-size: clamp(1rem, 1.9vw, 1.5rem);
+  line-height: 1.25;
+  color: var(--text-strong);
+}
+
+.stats-question-number {
+  display: inline-block;
+  margin-right: 0.2em;
+  padding: 0 0.4em;
+  border-radius: 6px;
+  background: var(--border);
+  font-size: 0.75em;
+  font-weight: 700;
+  vertical-align: 0.1em;
+}
+
+.stats-question-second {
+  display: block;
+  margin-top: 0.2em;
+  font-size: 0.85em;
+}
+
+.stats-note {
+  margin-top: 0.4rem;
+  font-size: clamp(0.8rem, 1.4vw, 1.1rem);
+  color: var(--text);
+}
+
+.stats-note .ps-pair {
+  justify-content: flex-start;
+}
+
+.stats-big {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text-strong);
+}
+
+@keyframes stats-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .final-stats,
+  .stats-bar-fill {
+    animation: none;
+  }
 }

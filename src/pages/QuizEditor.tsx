@@ -2,11 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createQuestion, createSection, duplicateQuestion } from '../quiz/factory'
 import { saveQuiz } from '../quiz/storage'
 import { allQuestions, formatDuration, questionCount, questionTimeLimit, totalPoints } from '../quiz/structure'
-import type { AutoReveal, QuestionKind, Quiz, Section } from '../quiz/types'
-import { DEFAULT_AUTO_REVEAL, MAX_REVEAL_DELAY } from '../quiz/types'
+import { languageName, secondLanguage } from '../quiz/languages'
+import type { AutoReveal, Language, Languages, QuestionKind, Quiz, Section } from '../quiz/types'
+import { DEFAULT_AUTO_REVEAL, LANGUAGES, MAX_REVEAL_DELAY } from '../quiz/types'
 import { validateQuiz } from '../quiz/validation'
 import { navigate, paths } from '../router'
 import { askConfirm } from '../ui/confirm'
+import BilingualField from './BilingualField'
 import SectionEditor from './SectionEditor'
 import TimeLimitField from './TimeLimitField'
 
@@ -50,6 +52,21 @@ function SecondsField({
   )
 }
 
+function LanguageSelect({ label, value, onChange }: { label: string; value: Language; onChange: (value: Language) => void }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value as Language)}>
+        {(Object.keys(LANGUAGES) as Language[]).map((language) => (
+          <option key={language} value={language}>
+            {LANGUAGES[language]}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }
@@ -76,6 +93,10 @@ export default function QuizEditor({ initial, isNew }: Props) {
 
   function setAutoReveal(patch: Partial<AutoReveal>) {
     setQuiz((current) => ({ ...current, autoReveal: { ...current.autoReveal, ...patch } }))
+  }
+
+  function setLanguages(patch: Partial<Languages>) {
+    setQuiz((current) => ({ ...current, languages: { ...current.languages, ...patch } }))
   }
 
   function updateSections(update: (sections: Section[]) => Section[]) {
@@ -140,8 +161,14 @@ export default function QuizEditor({ initial, isNew }: Props) {
     saveQuiz({
       ...quiz,
       title: quiz.title.trim(),
+      translatedTitle: quiz.translatedTitle.trim(),
       description: quiz.description.trim(),
-      sections: quiz.sections.map((section) => ({ ...section, title: section.title.trim() })),
+      translatedDescription: quiz.translatedDescription.trim(),
+      sections: quiz.sections.map((section) => ({
+        ...section,
+        title: section.title.trim(),
+        translatedTitle: section.translatedTitle.trim(),
+      })),
     })
     navigate(paths.home)
   }
@@ -151,6 +178,8 @@ export default function QuizEditor({ initial, isNew }: Props) {
     navigate(paths.home)
   }
 
+  const second = secondLanguage(quiz)
+  const editorLanguages = { primary: quiz.languages.primary, second }
   const count = questionCount(quiz)
   const points = totalPoints(quiz)
   const timedSeconds = allQuestions(quiz).reduce((sum, { question, section }) => {
@@ -182,25 +211,60 @@ export default function QuizEditor({ initial, isNew }: Props) {
         </header>
 
         <section className="card">
-          <label className="field">
-            <span>Título</span>
-            <input
-              type="text"
-              value={quiz.title}
-              placeholder="Ex.: Quinta do Conhecimento #12"
-              autoFocus={isNew}
-              onChange={(event) => setQuiz({ ...quiz, title: event.target.value })}
-            />
-          </label>
-          <label className="field">
-            <span>Descrição (opcional)</span>
-            <textarea
-              rows={2}
-              value={quiz.description}
-              placeholder="Tema, regras da rodada, observações para quem apresenta…"
-              onChange={(event) => setQuiz({ ...quiz, description: event.target.value })}
-            />
-          </label>
+          <div className={`languages-box${quiz.languages.bilingual ? ' on' : ''}`}>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={quiz.languages.bilingual}
+                onChange={(event) => setLanguages({ bilingual: event.target.checked })}
+              />
+              Quiz bilíngue
+            </label>
+            {quiz.languages.bilingual ? (
+              <>
+                <div className="language-pickers">
+                  <LanguageSelect label="Língua 1" value={quiz.languages.primary} onChange={(primary) => setLanguages({ primary })} />
+                  <span className="language-arrow" aria-hidden="true">
+                    +
+                  </span>
+                  <LanguageSelect
+                    label="Língua 2"
+                    value={quiz.languages.secondary}
+                    onChange={(secondary) => setLanguages({ secondary })}
+                  />
+                </div>
+                <p className="muted small">
+                  {second
+                    ? `Cada texto ganha um campo em ${languageName(second)}. Você escreve as duas versões, e a tela dos jogadores mostra as duas juntas, com a segunda em outra cor.`
+                    : 'Escolha duas línguas diferentes.'}
+                </p>
+              </>
+            ) : (
+              <p className="muted small">Para grupos de várias nacionalidades: escreva cada pergunta em duas línguas.</p>
+            )}
+          </div>
+          <BilingualField
+            label="Título"
+            languages={editorLanguages}
+            value={quiz.title}
+            translated={quiz.translatedTitle}
+            placeholder="Ex.: Quinta do Conhecimento #12"
+            translatedPlaceholder={second ? `O título em ${languageName(second)}` : undefined}
+            autoFocus={isNew}
+            onChange={(title) => setQuiz({ ...quiz, title })}
+            onTranslatedChange={(translatedTitle) => setQuiz({ ...quiz, translatedTitle })}
+          />
+          <BilingualField
+            label="Descrição (opcional)"
+            languages={editorLanguages}
+            rows={2}
+            value={quiz.description}
+            translated={quiz.translatedDescription}
+            placeholder="Tema, regras da rodada, observações para quem apresenta…"
+            translatedPlaceholder={second ? `A descrição em ${languageName(second)} (opcional)` : undefined}
+            onChange={(description) => setQuiz({ ...quiz, description })}
+            onTranslatedChange={(translatedDescription) => setQuiz({ ...quiz, translatedDescription })}
+          />
           <TimeLimitField
             label="Cronômetro padrão das perguntas"
             value={quiz.timeLimit}
