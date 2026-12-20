@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { AutoReveal, Question, Quiz, Section, TimeLimit } from './types'
-import { DEFAULT_AUTO_REVEAL } from './types'
+import type { AutoReveal, Language, Languages, Question, Quiz, Section, TimeLimit } from './types'
+import { DEFAULT_AUTO_REVEAL, DEFAULT_LANGUAGES, LANGUAGES } from './types'
 
 const STORAGE_KEY = 'trivialis:quizzes:v1'
 
@@ -18,19 +18,50 @@ function parseTimeLimit(raw: unknown): TimeLimit {
   return 'inherit'
 }
 
+function stringOr(raw: unknown): string {
+  return isString(raw) ? raw : ''
+}
+
+/** Traduções das alternativas sempre com o mesmo tamanho da lista original. */
+function parseTranslatedOptions(raw: unknown, length: number): string[] {
+  const list = Array.isArray(raw) ? raw : []
+  return Array.from({ length }, (_, i) => stringOr(list[i]))
+}
+
+function parseLanguage(raw: unknown, fallback: Language): Language {
+  return isString(raw) && raw in LANGUAGES ? (raw as Language) : fallback
+}
+
+function parseLanguages(raw: unknown): Languages {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_LANGUAGES }
+  const l = raw as Record<string, unknown>
+  return {
+    bilingual: l.bilingual === true,
+    primary: parseLanguage(l.primary, DEFAULT_LANGUAGES.primary),
+    secondary: parseLanguage(l.secondary, DEFAULT_LANGUAGES.secondary),
+  }
+}
+
 function parseQuestion(raw: unknown): Question | null {
   if (!raw || typeof raw !== 'object') return null
   const q = raw as Record<string, unknown>
   if (!isString(q.id) || !isString(q.text) || typeof q.points !== 'number') return null
-  const base = { id: q.id, text: q.text, points: q.points, timeLimit: parseTimeLimit(q.timeLimit) }
+  const base = {
+    id: q.id,
+    text: q.text,
+    translatedText: stringOr(q.translatedText),
+    points: q.points,
+    timeLimit: parseTimeLimit(q.timeLimit),
+  }
   if (q.kind === 'multiple') {
     if (!Array.isArray(q.options) || !q.options.every(isString)) return null
     if (typeof q.correctIndex !== 'number') return null
-    return { ...base, kind: 'multiple', options: q.options, correctIndex: q.correctIndex }
+    const translatedOptions = parseTranslatedOptions(q.translatedOptions, q.options.length)
+    return { ...base, kind: 'multiple', options: q.options, translatedOptions, correctIndex: q.correctIndex }
   }
   if (q.kind === 'open') {
     if (!isString(q.answer)) return null
-    return { ...base, kind: 'open', answer: q.answer }
+    return { ...base, kind: 'open', answer: q.answer, translatedAnswer: stringOr(q.translatedAnswer) }
   }
   return null
 }
@@ -46,7 +77,13 @@ function parseSection(raw: unknown): Section | null {
   const s = raw as Record<string, unknown>
   const questions = parseQuestions(s.questions)
   if (!isString(s.id) || !questions) return null
-  return { id: s.id, title: isString(s.title) ? s.title : '', timeLimit: parseTimeLimit(s.timeLimit), questions }
+  return {
+    id: s.id,
+    title: stringOr(s.title),
+    translatedTitle: stringOr(s.translatedTitle),
+    timeLimit: parseTimeLimit(s.timeLimit),
+    questions,
+  }
 }
 
 function parseDelay(raw: unknown, fallback: number): number {
@@ -77,14 +114,17 @@ export function parseQuiz(raw: unknown): Quiz | null {
     // Quizzes salvos antes das seções tinham só uma lista de perguntas: viram uma seção sem título.
     const questions = parseQuestions(q.questions)
     if (!questions) return null
-    sections = [{ id: `${q.id}-s1`, title: '', timeLimit: 'inherit', questions }]
+    sections = [{ id: `${q.id}-s1`, title: '', translatedTitle: '', timeLimit: 'inherit', questions }]
   }
 
   const quizLimit = parseTimeLimit(q.timeLimit)
   return {
     id: q.id,
     title: q.title,
-    description: isString(q.description) ? q.description : '',
+    translatedTitle: stringOr(q.translatedTitle),
+    description: stringOr(q.description),
+    translatedDescription: stringOr(q.translatedDescription),
+    languages: parseLanguages(q.languages),
     timeLimit: quizLimit === 'inherit' ? 'none' : quizLimit,
     autoReveal: parseAutoReveal(q.autoReveal),
     sections,

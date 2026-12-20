@@ -1,6 +1,8 @@
 import { questionTimeLimit, sectionName, sectionTimeLimit } from '../quiz/structure'
 import type { Question, QuestionKind, Quiz, Section, TimeLimit } from '../quiz/types'
 import type { QuizValidation } from '../quiz/validation'
+import { languageName, secondLanguage } from '../quiz/languages'
+import BilingualField from './BilingualField'
 import QuestionEditor from './QuestionEditor'
 import TimeLimitField from './TimeLimitField'
 
@@ -40,6 +42,7 @@ export default function SectionEditor({
   const overrides = section.questions.filter((question) => question.timeLimit !== 'inherit').length
   const sectionProblems = problems?.sections[section.id]
   const titleId = `section-${section.id}-title`
+  const languages = { primary: quiz.languages.primary, second: secondLanguage(quiz) }
 
   function setQuestion(questionIndex: number, question: Question) {
     onChange({ ...section, questions: section.questions.map((q, i) => (i === questionIndex ? question : q)) })
@@ -69,15 +72,16 @@ export default function SectionEditor({
       </header>
 
       <div className="section-settings">
-        <label className="field">
-          <span>Tema da seção</span>
-          <input
-            type="text"
-            value={section.title}
-            placeholder={`Ex.: Cinema, Geografia, Rodada relâmpago (sem nome: "Seção ${index + 1}")`}
-            onChange={(event) => onChange({ ...section, title: event.target.value })}
-          />
-        </label>
+        <BilingualField
+          label="Tema da seção"
+          languages={languages}
+          value={section.title}
+          translated={section.translatedTitle}
+          placeholder={`Ex.: Cinema, Geografia, Rodada relâmpago (sem nome: "Seção ${index + 1}")`}
+          translatedPlaceholder={languages.second ? `O tema em ${languageName(languages.second)}` : undefined}
+          onChange={(title) => onChange({ ...section, title })}
+          onTranslatedChange={(translatedTitle) => onChange({ ...section, translatedTitle })}
+        />
         <TimeLimitField
           label="Cronômetro da seção"
           value={section.timeLimit}
@@ -118,6 +122,7 @@ export default function SectionEditor({
             canMoveDown={!(isLast && questionIndex === section.questions.length - 1)}
             canRemove={totalQuestions > 1}
             sectionLimit={limit}
+            languages={languages}
             problems={problems?.questions[question.id]}
             onChange={(updated) => setQuestion(questionIndex, updated)}
             onMove={(direction) => onMoveQuestion(questionIndex, direction)}

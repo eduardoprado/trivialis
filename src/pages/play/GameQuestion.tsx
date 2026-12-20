@@ -3,6 +3,7 @@ import { clearGame, saveGame } from '../../game/storage'
 import type { Game } from '../../game/types'
 import { navigate, paths } from '../../router'
 import { askConfirm } from '../../ui/confirm'
+import { languageTag, secondLanguage, translationOf } from '../../quiz/languages'
 import { allQuestions, describeLimit, questionTimeLimit, sectionName } from '../../quiz/structure'
 import { unlockAudio } from '../../ui/beep'
 import { enterQuestion, sequenceDone, sequenceFor, skipSequence, visibleOptions } from '../../game/sequence'
@@ -29,6 +30,11 @@ export default function GameQuestion({ game }: { game: Game }) {
   const now = useNow(sequence !== null)
   const shown = visibleOptions(quiz, question, sequence, now)
   const inSequence = sequence !== null && !sequenceDone(quiz, question, sequence, now)
+  const second = secondLanguage(quiz)
+  /** Tradução para mostrar a quem apresenta, ou null. */
+  const tr = (original: string, translated: string) => (second ? translationOf(original, translated) : null)
+  const translatedQuestion = tr(question.text, question.translatedText)
+  const translatedSection = section.title.trim() ? tr(section.title, section.translatedTitle) : null
 
   function update(patch: Partial<Game>) {
     saveGame({ ...game, ...patch })
@@ -37,7 +43,7 @@ export default function GameQuestion({ game }: { game: Game }) {
   // Avançar ou voltar sempre leva a tela dos jogadores de volta para a pergunta.
   function forward() {
     if (!revealed) update({ revealed: true, timer: pausedTimer(), sequence: null, audienceView: 'question' })
-    else if (isLast) update({ finished: true, timer: null, sequence: null, audienceView: 'question' })
+    else if (isLast) update({ finished: true, podiumStage: 0, timer: null, sequence: null, audienceView: 'question' })
     else update(enterQuestion(game, current + 1))
   }
 
@@ -144,6 +150,12 @@ export default function GameQuestion({ game }: { game: Game }) {
             <p className={`section-label${firstOfSection && !revealed ? ' new' : ''}`}>
               {firstOfSection && !revealed ? 'Nova seção: ' : ''}
               {sectionName(section, sectionIndex)}
+              {translatedSection && (
+                <span className="second-text" lang={second ?? undefined}>
+                  {' '}
+                  · {translatedSection}
+                </span>
+              )}
             </p>
           )}
           <p className="question-count">
@@ -151,6 +163,14 @@ export default function GameQuestion({ game }: { game: Game }) {
             {limit !== null && ` · ${describeLimit(limit)}`}
           </p>
           <h1 className="question-text">{question.text}</h1>
+          {translatedQuestion && (
+            <p className="question-translation" lang={second ?? undefined}>
+              <span className="lang-tag" aria-hidden="true">
+                {languageTag(second!)}
+              </span>
+              {translatedQuestion}
+            </p>
+          )}
 
           {question.kind === 'multiple' ? (
             <ol className="answer-options">
@@ -161,7 +181,14 @@ export default function GameQuestion({ game }: { game: Game }) {
                 return (
                   <li key={index} className={`answer-option${state}${notYet}`}>
                     <span className="letter">{LETTERS[index]}</span>
-                    <span>{option}</span>
+                    <span className="option-texts-play">
+                      <span>{option}</span>
+                      {tr(option, question.translatedOptions[index] ?? '') && (
+                        <span className="second-text" lang={second ?? undefined}>
+                          {tr(option, question.translatedOptions[index] ?? '')}
+                        </span>
+                      )}
+                    </span>
                     {!revealed && isCorrect && game.hostSeesAnswer && <span className="peek-tag">correta</span>}
                     {revealed && isCorrect && <span className="sr-only"> (correta)</span>}
                   </li>
@@ -171,10 +198,22 @@ export default function GameQuestion({ game }: { game: Game }) {
           ) : revealed ? (
             <p className="open-answer">
               <span className="muted">Resposta:</span> <strong>{question.answer}</strong>
+              {tr(question.answer, question.translatedAnswer) && (
+                <span className="second-text" lang={second ?? undefined}>
+                  {' '}
+                  · {tr(question.answer, question.translatedAnswer)}
+                </span>
+              )}
             </p>
           ) : game.hostSeesAnswer ? (
             <p className="open-answer peek">
               <span className="muted">Resposta (ainda não revelada):</span> <strong>{question.answer}</strong>
+              {tr(question.answer, question.translatedAnswer) && (
+                <span className="second-text" lang={second ?? undefined}>
+                  {' '}
+                  · {tr(question.answer, question.translatedAnswer)}
+                </span>
+              )}
             </p>
           ) : (
             <p className="open-answer muted">Resposta aberta: os times escrevem a resposta.</p>

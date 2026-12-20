@@ -1,4 +1,6 @@
 import { changeQuestionKind } from '../quiz/factory'
+import { languageName, languageTag } from '../quiz/languages'
+import BilingualField, { type EditorLanguages } from './BilingualField'
 import type { Question, QuestionKind } from '../quiz/types'
 import TimeLimitField from './TimeLimitField'
 import { MAX_OPTIONS, MIN_OPTIONS } from '../quiz/types'
@@ -12,6 +14,7 @@ type Props = {
   canRemove: boolean
   /** Tempo da seção, que a pergunta usa se não tiver o seu. */
   sectionLimit: number | null
+  languages: EditorLanguages
   problems: string[] | undefined
   onChange: (question: Question) => void
   onMove: (direction: -1 | 1) => void
@@ -28,6 +31,7 @@ export default function QuestionEditor({
   canMoveDown,
   canRemove,
   sectionLimit,
+  languages,
   problems,
   onChange,
   onMove,
@@ -36,24 +40,27 @@ export default function QuestionEditor({
 }: Props) {
   const prefix = `q-${question.id}`
 
-  function setOption(optionIndex: number, value: string) {
+  const { second } = languages
+
+  function setOption(optionIndex: number, value: string, field: 'options' | 'translatedOptions' = 'options') {
     if (question.kind !== 'multiple') return
-    const options = question.options.map((option, i) => (i === optionIndex ? value : option))
-    onChange({ ...question, options })
+    const list = question[field].map((option, i) => (i === optionIndex ? value : option))
+    onChange({ ...question, [field]: list })
   }
 
   function addOption() {
     if (question.kind !== 'multiple' || question.options.length >= MAX_OPTIONS) return
-    onChange({ ...question, options: [...question.options, ''] })
+    onChange({ ...question, options: [...question.options, ''], translatedOptions: [...question.translatedOptions, ''] })
   }
 
   function removeOption(optionIndex: number) {
     if (question.kind !== 'multiple' || question.options.length <= MIN_OPTIONS) return
     const options = question.options.filter((_, i) => i !== optionIndex)
+    const translatedOptions = question.translatedOptions.filter((_, i) => i !== optionIndex)
     let correctIndex = question.correctIndex
     if (optionIndex === correctIndex) correctIndex = 0
     else if (optionIndex < correctIndex) correctIndex -= 1
-    onChange({ ...question, options, correctIndex })
+    onChange({ ...question, options, translatedOptions, correctIndex })
   }
 
   return (
@@ -121,15 +128,17 @@ export default function QuestionEditor({
         onChange={(timeLimit) => onChange({ ...question, timeLimit })}
       />
 
-      <label className="field">
-        <span>Enunciado</span>
-        <textarea
-          rows={2}
-          value={question.text}
-          placeholder="Ex.: Qual é o maior planeta do Sistema Solar?"
-          onChange={(event) => onChange({ ...question, text: event.target.value })}
-        />
-      </label>
+      <BilingualField
+        label="Enunciado"
+        languages={languages}
+        rows={2}
+        value={question.text}
+        translated={question.translatedText}
+        placeholder="Ex.: Qual é o maior planeta do Sistema Solar?"
+        translatedPlaceholder={second ? `O mesmo enunciado em ${languageName(second)}` : undefined}
+        onChange={(text) => onChange({ ...question, text })}
+        onTranslatedChange={(translatedText) => onChange({ ...question, translatedText })}
+      />
 
       {question.kind === 'multiple' ? (
         <fieldset className="options">
@@ -146,13 +155,44 @@ export default function QuestionEditor({
               <span className="letter" aria-hidden="true">
                 {LETTERS[optionIndex]}
               </span>
-              <input
-                type="text"
-                value={option}
-                placeholder={`Alternativa ${LETTERS[optionIndex]}`}
-                aria-label={`Texto da alternativa ${LETTERS[optionIndex]}`}
-                onChange={(event) => setOption(optionIndex, event.target.value)}
-              />
+              {second ? (
+                <div className="lang-pair option-texts">
+                  <div className="lang-input">
+                    <span className="lang-tag" aria-hidden="true">
+                      {languageTag(languages.primary)}
+                    </span>
+                    <input
+                      type="text"
+                      lang={languages.primary}
+                      value={option}
+                      placeholder={`Alternativa ${LETTERS[optionIndex]}`}
+                      aria-label={`Alternativa ${LETTERS[optionIndex]} em ${languageName(languages.primary)}`}
+                      onChange={(event) => setOption(optionIndex, event.target.value)}
+                    />
+                  </div>
+                  <div className="lang-input second">
+                    <span className="lang-tag" aria-hidden="true">
+                      {languageTag(second)}
+                    </span>
+                    <input
+                      type="text"
+                      lang={second}
+                      value={question.translatedOptions[optionIndex] ?? ''}
+                      placeholder={option.trim() || `Alternativa ${LETTERS[optionIndex]}`}
+                      aria-label={`Alternativa ${LETTERS[optionIndex]} em ${languageName(second)} (vazio: igual à original)`}
+                      onChange={(event) => setOption(optionIndex, event.target.value, 'translatedOptions')}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  value={option}
+                  placeholder={`Alternativa ${LETTERS[optionIndex]}`}
+                  aria-label={`Texto da alternativa ${LETTERS[optionIndex]}`}
+                  onChange={(event) => setOption(optionIndex, event.target.value)}
+                />
+              )}
               <button
                 type="button"
                 className="button ghost"
@@ -169,17 +209,23 @@ export default function QuestionEditor({
               + Alternativa
             </button>
           )}
+          {second && (
+            <p className="muted small">
+              Em {languageName(second)}, deixe vazia a alternativa que não muda (números, nomes): ela aparece uma vez só.
+            </p>
+          )}
         </fieldset>
       ) : (
-        <label className="field">
-          <span>Resposta esperada</span>
-          <input
-            type="text"
-            value={question.answer}
-            placeholder="Ex.: Júpiter"
-            onChange={(event) => onChange({ ...question, answer: event.target.value })}
-          />
-        </label>
+        <BilingualField
+          label="Resposta esperada"
+          languages={languages}
+          value={question.answer}
+          translated={question.translatedAnswer}
+          placeholder="Ex.: Júpiter"
+          translatedPlaceholder={question.answer.trim() ? `${question.answer.trim()} (vazio: igual)` : 'Vazio: igual à original'}
+          onChange={(answer) => onChange({ ...question, answer })}
+          onTranslatedChange={(translatedAnswer) => onChange({ ...question, translatedAnswer })}
+        />
       )}
 
       {problems && (

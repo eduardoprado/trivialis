@@ -1,5 +1,5 @@
 import type { Question, QuestionKind, Quiz, Section } from './types'
-import { DEFAULT_AUTO_REVEAL } from './types'
+import { DEFAULT_AUTO_REVEAL, DEFAULT_LANGUAGES } from './types'
 
 export function newId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -10,13 +10,15 @@ export function newId(): string {
 
 export function createQuestion(kind: QuestionKind): Question {
   if (kind === 'multiple') {
-    return { id: newId(), kind, text: '', points: 1, timeLimit: 'inherit', options: ['', '', '', ''], correctIndex: 0 }
+    const options = ['', '', '', '']
+    const base = { id: newId(), text: '', translatedText: '', points: 1, timeLimit: 'inherit' as const }
+    return { ...base, kind, options, translatedOptions: [...options], correctIndex: 0 }
   }
-  return { id: newId(), kind, text: '', points: 1, timeLimit: 'inherit', answer: '' }
+  return { id: newId(), kind, text: '', translatedText: '', points: 1, timeLimit: 'inherit', answer: '', translatedAnswer: '' }
 }
 
 export function createSection(withQuestion = true): Section {
-  return { id: newId(), title: '', timeLimit: 'inherit', questions: withQuestion ? [createQuestion('multiple')] : [] }
+  return { id: newId(), title: '', translatedTitle: '', timeLimit: 'inherit', questions: withQuestion ? [createQuestion('multiple')] : [] }
 }
 
 export function createQuiz(): Quiz {
@@ -24,7 +26,10 @@ export function createQuiz(): Quiz {
   return {
     id: newId(),
     title: '',
+    translatedTitle: '',
     description: '',
+    translatedDescription: '',
+    languages: { ...DEFAULT_LANGUAGES },
     timeLimit: 'none',
     autoReveal: { ...DEFAULT_AUTO_REVEAL },
     sections: [createSection()],
@@ -41,12 +46,24 @@ export function duplicateQuestion(question: Question): Question {
 /** Troca o tipo da pergunta mantendo o enunciado, os pontos, o tempo e o que der para aproveitar. */
 export function changeQuestionKind(question: Question, kind: QuestionKind): Question {
   if (question.kind === kind) return question
-  const base = { id: question.id, text: question.text, points: question.points, timeLimit: question.timeLimit }
+  const base = {
+    id: question.id,
+    text: question.text,
+    translatedText: question.translatedText,
+    points: question.points,
+    timeLimit: question.timeLimit,
+  }
   if (kind === 'open') {
-    const answer = question.kind === 'multiple' ? (question.options[question.correctIndex] ?? '') : ''
-    return { ...base, kind, answer }
+    if (question.kind !== 'multiple') return { ...base, kind, answer: '', translatedAnswer: '' }
+    const answer = question.options[question.correctIndex] ?? ''
+    const translatedAnswer = question.translatedOptions[question.correctIndex] ?? ''
+    return { ...base, kind, answer, translatedAnswer }
   }
   const options = ['', '', '', '']
-  if (question.kind === 'open') options[0] = question.answer
-  return { ...base, kind, options, correctIndex: 0 }
+  const translatedOptions = ['', '', '', '']
+  if (question.kind === 'open') {
+    options[0] = question.answer
+    translatedOptions[0] = question.translatedAnswer
+  }
+  return { ...base, kind, options, translatedOptions, correctIndex: 0 }
 }
