@@ -1,10 +1,42 @@
-function App() {
+import { useState } from 'react'
+import QuizEditor from './pages/QuizEditor'
+import QuizList from './pages/QuizList'
+import { createQuiz } from './quiz/factory'
+import { getQuiz } from './quiz/storage'
+import { paths, useRoute } from './router'
+
+function NewQuiz() {
+  const [quiz] = useState(createQuiz)
+  return <QuizEditor initial={quiz} isNew />
+}
+
+function NotFound({ message }: { message: string }) {
   return (
-    <main className="home">
-      <h1>Trivialis</h1>
-      <p>Jogos de quiz e trivia para jogar em grupo.</p>
+    <main className="page empty">
+      <h1>{message}</h1>
+      <a className="button primary" href={paths.home}>
+        Voltar para meus quizzes
+      </a>
     </main>
   )
+}
+
+function App() {
+  const route = useRoute()
+
+  switch (route.name) {
+    case 'home':
+      return <QuizList />
+    case 'new-quiz':
+      return <NewQuiz key={window.location.hash} />
+    case 'edit-quiz': {
+      const quiz = getQuiz(route.id)
+      if (!quiz) return <NotFound message="Quiz não encontrado" />
+      return <QuizEditor key={quiz.id} initial={quiz} isNew={false} />
+    }
+    case 'not-found':
+      return <NotFound message="Página não encontrada" />
+  }
 }
 
 export default App

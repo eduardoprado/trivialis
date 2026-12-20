@@ -4,6 +4,13 @@ Site para criar e jogar quiz e trivia em grupo, no estilo trivia de bar.
 
 A versão atual é só front-end: não há back-end nem banco de dados, e tudo roda e fica salvo localmente no navegador.
 
+## O que já dá para fazer
+
+- Criar, editar e excluir quizzes (título, descrição e perguntas).
+- Perguntas de múltipla escolha (2 a 6 alternativas, uma correta) ou de resposta aberta.
+- Pontuação por pergunta, reordenação e duplicação de perguntas.
+- Tudo é salvo no `localStorage` do navegador.
+
 ## Stack
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/) + TypeScript

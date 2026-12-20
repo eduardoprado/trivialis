@@ -1,0 +1,39 @@
+import { useSyncExternalStore } from 'react'
+
+export type Route =
+  | { name: 'home' }
+  | { name: 'new-quiz' }
+  | { name: 'edit-quiz'; id: string }
+  | { name: 'not-found' }
+
+function subscribe(listener: () => void): () => void {
+  window.addEventListener('hashchange', listener)
+  return () => window.removeEventListener('hashchange', listener)
+}
+
+function getHash(): string {
+  return window.location.hash
+}
+
+export function parseRoute(hash: string): Route {
+  const path = hash.replace(/^#/, '') || '/'
+  if (path === '/') return { name: 'home' }
+  if (path === '/quizzes/new') return { name: 'new-quiz' }
+  const edit = path.match(/^\/quizzes\/([^/]+)\/edit$/)
+  if (edit) return { name: 'edit-quiz', id: decodeURIComponent(edit[1]) }
+  return { name: 'not-found' }
+}
+
+export function useRoute(): Route {
+  return parseRoute(useSyncExternalStore(subscribe, getHash))
+}
+
+export const paths = {
+  home: '#/',
+  newQuiz: '#/quizzes/new',
+  editQuiz: (id: string) => `#/quizzes/${encodeURIComponent(id)}/edit`,
+}
+
+export function navigate(path: string): void {
+  window.location.hash = path
+}
