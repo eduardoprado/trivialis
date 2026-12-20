@@ -10,6 +10,7 @@ import Countdown from '../play/Countdown'
 import FinalScreen from './FinalScreen'
 import { sequenceDone, sequenceFor, visibleOptions } from '../../game/sequence'
 import { useNow } from '../../ui/useNow'
+import { useMediaUrl } from '../../quiz/media'
 
 const LETTERS = 'ABCDEF'
 
@@ -179,6 +180,17 @@ function QuestionView({ game }: { game: Game }) {
         )}
       </div>
 
+      {question.media?.kind === 'image' && <QuestionImage key={question.media.id} id={question.media.id} name={question.media.name} />}
+      {question.media?.kind === 'audio' && (
+        <p className="ps-listen">
+          <span className="ps-listen-icon" aria-hidden="true">
+            ♪
+          </span>
+          {words.listen}
+          {words2 && <span className="ps-second"> · {words2.listen}</span>}
+        </p>
+      )}
+
       {question.kind === 'multiple' ? (
         // A chave pela pergunta monta alternativas novas a cada pergunta: reaproveitar as da anterior
         // faria os textos novos aparecerem durante a transição de sumir.
@@ -262,5 +274,16 @@ function FullscreenButton() {
     <button type="button" className="button ghost ps-fullscreen" onClick={toggle}>
       {full ? 'Sair da tela cheia' : 'Tela cheia'}
     </button>
+  )
+}
+
+/** Imagem da pergunta, do maior tamanho que couber sem empurrar as alternativas para fora da tela. */
+function QuestionImage({ id, name }: { id: string; name: string }) {
+  const source = useMediaUrl(id)
+  if (source.status !== 'ready') return null
+  return (
+    <div className="ps-media">
+      <img src={source.url} alt={name} />
+    </div>
   )
 }

@@ -5,6 +5,16 @@
  */
 export type TimeLimit = number | 'inherit' | 'none'
 
+export type MediaKind = 'image' | 'audio'
+
+/** Imagem ou música da pergunta. O arquivo fica no IndexedDB (veja quiz/media.ts), com este id. */
+export type QuestionMedia = {
+  id: string
+  kind: MediaKind
+  /** Nome original do arquivo, para quem edita reconhecer. */
+  name: string
+}
+
 type QuestionBase = {
   id: string
   text: string
@@ -12,6 +22,7 @@ type QuestionBase = {
   translatedText: string
   points: number
   timeLimit: TimeLimit
+  media: QuestionMedia | null
 }
 
 export type MultipleChoiceQuestion = QuestionBase & {

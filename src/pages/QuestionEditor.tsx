@@ -2,6 +2,7 @@ import { changeQuestionKind } from '../quiz/factory'
 import { languageName, languageTag } from '../quiz/languages'
 import BilingualField, { type EditorLanguages } from './BilingualField'
 import type { Question, QuestionKind } from '../quiz/types'
+import MediaField from './MediaField'
 import TimeLimitField from './TimeLimitField'
 import { MAX_OPTIONS, MIN_OPTIONS } from '../quiz/types'
 
@@ -139,6 +140,8 @@ export default function QuestionEditor({
         onChange={(text) => onChange({ ...question, text })}
         onTranslatedChange={(translatedText) => onChange({ ...question, translatedText })}
       />
+
+      <MediaField media={question.media} onChange={(media) => onChange({ ...question, media })} />
 
       {question.kind === 'multiple' ? (
         <fieldset className="options">

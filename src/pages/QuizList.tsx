@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { clearGame, useGames } from '../game/storage'
+import { mediaIdsOf, pruneMedia } from '../quiz/media'
 import { createSampleQuiz } from '../quiz/sample'
 import { deleteQuiz, saveQuiz, useQuizzes } from '../quiz/storage'
 import { questionCount, totalPoints } from '../quiz/structure'
@@ -15,6 +17,14 @@ export default function QuizList() {
   const quizzes = useQuizzes()
   const games = useGames()
   const sorted = [...quizzes].sort((a, b) => b.updatedAt - a.updatedAt)
+
+  // Apaga imagens e músicas que nenhum quiz nem partida usa mais (as partidas guardam uma cópia do quiz).
+  useEffect(() => {
+    const inUse = mediaIdsOf([...quizzes, ...Object.values(games).map((game) => game.quiz)])
+    pruneMedia(inUse).catch(() => {
+      // Sem IndexedDB não há o que limpar.
+    })
+  }, [quizzes, games])
 
   async function handleDelete(id: string, title: string) {
     if (await askConfirm(`Excluir o quiz "${title}"? Não dá para desfazer.`, 'Excluir')) {

@@ -11,6 +11,8 @@ import { isRunning, pauseTimer as pause, startTimer as start } from '../../game/
 import type { AudienceView } from '../../game/types'
 import { useNow } from '../../ui/useNow'
 import Countdown from './Countdown'
+import { useMediaUrl } from '../../quiz/media'
+import type { QuestionMedia } from '../../quiz/types'
 import AudiencePanel from './AudiencePanel'
 import Scoreboard from './Scoreboard'
 
@@ -172,6 +174,8 @@ export default function GameQuestion({ game }: { game: Game }) {
             </p>
           )}
 
+          {question.media && <HostMedia key={question.media.id} media={question.media} />}
+
           {question.kind === 'multiple' ? (
             <ol className="answer-options">
               {question.options.map((option, index) => {
@@ -292,5 +296,25 @@ export default function GameQuestion({ game }: { game: Game }) {
       </div>
       <p className="muted shortcut-hint">Atalhos: → avança, ← volta{limit !== null ? ', espaço inicia e pausa o cronômetro' : ''}.</p>
     </main>
+  )
+}
+
+/**
+ * Mídia da pergunta para quem apresenta. A música toca aqui: a tela dos jogadores costuma ser outra
+ * janela no mesmo computador, então o som sai no mesmo alto-falante. Ao trocar de pergunta, a música para.
+ */
+function HostMedia({ media }: { media: QuestionMedia }) {
+  const source = useMediaUrl(media.id)
+  if (source.status === 'loading') return null
+  if (source.status === 'missing') {
+    return <p className="media-error">{media.kind === 'image' ? 'Imagem' : 'Música'} não encontrada neste navegador.</p>
+  }
+  return media.kind === 'image' ? (
+    <img className="host-media-image" src={source.url} alt={media.name} />
+  ) : (
+    <div className="host-media-audio">
+      <span className="muted small">Música da pergunta: {media.name}</span>
+      <audio src={source.url} controls preload="auto" />
+    </div>
   )
 }

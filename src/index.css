@@ -2304,3 +2304,138 @@ html.player-mode body {
     animation: none;
   }
 }
+
+/* Imagem ou música da pergunta */
+
+.media-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.media-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.media-field .actions {
+  align-items: center;
+}
+
+.media-current {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.media-preview {
+  display: block;
+  max-width: 14rem;
+  max-height: 9rem;
+  border-radius: 8px;
+  object-fit: contain;
+  background: var(--bg);
+}
+
+.media-preview.placeholder {
+  display: grid;
+  place-items: center;
+  width: 14rem;
+  height: 6rem;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--text);
+}
+
+.media-audio {
+  width: min(100%, 20rem);
+}
+
+.media-meta {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.media-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.media-error {
+  font-size: 0.9rem;
+  color: var(--danger);
+}
+
+.host-media-image {
+  display: block;
+  max-width: 100%;
+  max-height: 14rem;
+  border-radius: 10px;
+  object-fit: contain;
+  align-self: flex-start;
+}
+
+.host-media-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.host-media-audio audio {
+  width: 100%;
+}
+
+.ps-media {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+
+.ps-media img {
+  display: block;
+  max-width: 100%;
+  max-height: 42vh;
+  border-radius: 16px;
+  object-fit: contain;
+}
+
+.ps-listen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: clamp(1.5rem, 3.5vw, 3rem);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.ps-listen-icon {
+  display: inline-block;
+  font-size: 1.4em;
+  animation: ps-listen-bounce 1.2s ease-in-out infinite;
+}
+
+@keyframes ps-listen-bounce {
+  50% {
+    transform: translateY(-0.2em) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-listen-icon {
+    animation: none;
+  }
+}

@@ -11,10 +11,10 @@ export function newId(): string {
 export function createQuestion(kind: QuestionKind): Question {
   if (kind === 'multiple') {
     const options = ['', '', '', '']
-    const base = { id: newId(), text: '', translatedText: '', points: 1, timeLimit: 'inherit' as const }
+    const base = { id: newId(), text: '', translatedText: '', points: 1, timeLimit: 'inherit' as const, media: null }
     return { ...base, kind, options, translatedOptions: [...options], correctIndex: 0 }
   }
-  return { id: newId(), kind, text: '', translatedText: '', points: 1, timeLimit: 'inherit', answer: '', translatedAnswer: '' }
+  return { id: newId(), kind, text: '', translatedText: '', points: 1, timeLimit: 'inherit', media: null, answer: '', translatedAnswer: '' }
 }
 
 export function createSection(withQuestion = true): Section {
@@ -52,6 +52,7 @@ export function changeQuestionKind(question: Question, kind: QuestionKind): Ques
     translatedText: question.translatedText,
     points: question.points,
     timeLimit: question.timeLimit,
+    media: question.media,
   }
   if (kind === 'open') {
     if (question.kind !== 'multiple') return { ...base, kind, answer: '', translatedAnswer: '' }
