@@ -59,7 +59,11 @@ function getSnapshot(): Games {
 
 function write(games: Games): void {
   cache = games
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(games))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(games))
+  } catch {
+    // Sem armazenamento (modo privado, cota cheia, iframe com sandbox): os dados ficam só na memória.
+  }
   for (const listener of listeners) listener()
 }
 

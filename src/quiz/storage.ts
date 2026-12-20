@@ -62,7 +62,11 @@ function getSnapshot(): Quiz[] {
 
 function write(quizzes: Quiz[]): void {
   cache = quizzes
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(quizzes))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(quizzes))
+  } catch {
+    // Sem armazenamento (modo privado, cota cheia, iframe com sandbox): os dados ficam só na memória.
+  }
   for (const listener of listeners) listener()
 }
 

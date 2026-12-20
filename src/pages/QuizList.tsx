@@ -1,6 +1,8 @@
 import { clearGame, useGames } from '../game/storage'
-import { deleteQuiz, useQuizzes } from '../quiz/storage'
+import { createSampleQuiz } from '../quiz/sample'
+import { deleteQuiz, saveQuiz, useQuizzes } from '../quiz/storage'
 import { paths } from '../router'
+import { askConfirm } from '../ui/confirm'
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -13,8 +15,8 @@ export default function QuizList() {
   const games = useGames()
   const sorted = [...quizzes].sort((a, b) => b.updatedAt - a.updatedAt)
 
-  function handleDelete(id: string, title: string) {
-    if (window.confirm(`Excluir o quiz "${title}"? Não dá para desfazer.`)) {
+  async function handleDelete(id: string, title: string) {
+    if (await askConfirm(`Excluir o quiz "${title}"? Não dá para desfazer.`, 'Excluir')) {
       clearGame(id)
       deleteQuiz(id)
     }
@@ -36,9 +38,14 @@ export default function QuizList() {
         <section className="empty">
           <h2>Nenhum quiz ainda</h2>
           <p className="muted">Crie o primeiro com perguntas de múltipla escolha ou de resposta aberta.</p>
-          <a className="button primary" href={paths.newQuiz}>
-            Criar quiz
-          </a>
+          <div className="actions">
+            <a className="button primary" href={paths.newQuiz}>
+              Criar quiz
+            </a>
+            <button type="button" className="button" onClick={() => saveQuiz(createSampleQuiz())}>
+              Usar quiz de exemplo
+            </button>
+          </div>
         </section>
       ) : (
         <ul className="quiz-list">

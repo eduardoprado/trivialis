@@ -4,6 +4,7 @@ import { saveQuiz } from '../quiz/storage'
 import type { Question, QuestionKind, Quiz } from '../quiz/types'
 import { validateQuiz } from '../quiz/validation'
 import { navigate, paths } from '../router'
+import { askConfirm } from '../ui/confirm'
 import QuestionEditor from './QuestionEditor'
 
 type Props = {
@@ -58,8 +59,8 @@ export default function QuizEditor({ initial, isNew }: Props) {
     navigate(paths.home)
   }
 
-  function handleCancel() {
-    if (dirty && !window.confirm('Descartar as alterações que não foram salvas?')) return
+  async function handleCancel() {
+    if (dirty && !(await askConfirm('Descartar as alterações que não foram salvas?', 'Descartar'))) return
     navigate(paths.home)
   }
 

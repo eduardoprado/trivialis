@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { clearGame, saveGame } from '../../game/storage'
 import type { Game } from '../../game/types'
 import { navigate, paths } from '../../router'
+import { askConfirm } from '../../ui/confirm'
 import Scoreboard from './Scoreboard'
 
 const LETTERS = 'ABCDEF'
@@ -33,8 +34,8 @@ export default function GameQuestion({ game }: { game: Game }) {
     update({ correct: { ...game.correct, [question.id]: next } })
   }
 
-  function handleEnd() {
-    if (window.confirm('Encerrar a partida? O placar será perdido.')) {
+  async function handleEnd() {
+    if (await askConfirm('Encerrar a partida? O placar será perdido.', 'Encerrar')) {
       clearGame(quiz.id)
       navigate(paths.home)
     }
@@ -43,7 +44,7 @@ export default function GameQuestion({ game }: { game: Game }) {
   // Atalhos para quem apresenta: → avança, ← volta.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return
       const target = event.target as HTMLElement | null
       if (target?.closest('input, textarea, select')) return
       if (event.key === 'ArrowRight') forward()

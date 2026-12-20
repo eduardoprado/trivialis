@@ -5,6 +5,7 @@ import PlayQuiz from './pages/play/PlayQuiz'
 import { createQuiz } from './quiz/factory'
 import { getQuiz } from './quiz/storage'
 import { paths, useRoute } from './router'
+import ConfirmHost from './ui/ConfirmHost'
 
 function NewQuiz() {
   const [quiz] = useState(createQuiz)
@@ -23,6 +24,15 @@ function NotFound({ message }: { message: string }) {
 }
 
 function App() {
+  return (
+    <>
+      <Page />
+      <ConfirmHost />
+    </>
+  )
+}
+
+function Page() {
   const route = useRoute()
 
   switch (route.name) {
