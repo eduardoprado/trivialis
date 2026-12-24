@@ -49,7 +49,7 @@ export default function GameResults({ game, onChangeTeams }: Props) {
   })
 
   function playAgain() {
-    saveGame({ ...game, correct: {}, finished: false, podiumStage: 0, startedAt: Date.now(), ...enterQuestion(game, 0) })
+    saveGame({ ...game, correct: {}, partial: {}, finished: false, podiumStage: 0, startedAt: Date.now(), ...enterQuestion(game, 0) })
   }
 
   function review() {

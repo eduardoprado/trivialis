@@ -40,6 +40,18 @@ export type OpenQuestion = QuestionBase & {
   translatedAnswer: string
 }
 
+/**
+ * Pontuação por partes da pergunta de música: acertar só a música ou só o artista vale estes
+ * pontos; acertar os dois vale `points` da pergunta. Desligada, os valores ficam guardados.
+ */
+export type SplitPoints = {
+  enabled: boolean
+  song: number
+  artist: number
+}
+
+export const DEFAULT_SPLIT_POINTS: SplitPoints = { enabled: false, song: 1, artist: 1 }
+
 /** De onde vem a música: um vídeo do YouTube (precisa de internet na hora) ou um arquivo de áudio. */
 export type MusicSource = 'youtube' | 'file'
 
@@ -50,6 +62,7 @@ export type MusicSource = 'youtube' | 'file'
  */
 export type MusicQuestion = QuestionBase & {
   kind: 'music'
+  splitPoints: SplitPoints
   source: MusicSource
   /** Link do vídeo, como foi colado. */
   youtubeUrl: string

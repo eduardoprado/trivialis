@@ -1,5 +1,5 @@
 import type { Question, QuestionKind, Quiz, Section } from './types'
-import { DEFAULT_AUTO_REVEAL, DEFAULT_CLIP_DURATION, DEFAULT_LANGUAGES } from './types'
+import { DEFAULT_AUTO_REVEAL, DEFAULT_CLIP_DURATION, DEFAULT_LANGUAGES, DEFAULT_SPLIT_POINTS } from './types'
 import type { MusicQuestion } from './types'
 
 export function newId(): string {
@@ -12,6 +12,7 @@ export function newId(): string {
 /** Campos próprios da pergunta de música, vazios. */
 function musicFields(): Omit<MusicQuestion, 'id' | 'kind' | 'text' | 'translatedText' | 'points' | 'timeLimit' | 'media'> {
   return {
+    splitPoints: { ...DEFAULT_SPLIT_POINTS },
     source: 'youtube',
     youtubeUrl: '',
     audio: null,

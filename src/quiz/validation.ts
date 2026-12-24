@@ -1,6 +1,7 @@
 import { languageName, secondLanguage } from './languages'
 import type { Language, Question, Quiz, TimeLimit } from './types'
 import { MAX_CLIP_DURATION, MAX_OPTIONS, MAX_REVEAL_DELAY, MAX_TIME, MIN_OPTIONS, MIN_TIME } from './types'
+import { splitPointsOf } from './structure'
 import { isYouTubeClipLink, parseYouTube } from './youtube'
 
 export function validateTimeLimit(limit: TimeLimit): string | null {
@@ -16,8 +17,12 @@ export function validateQuestion(question: Question, second: Language | null = n
   const problems: string[] = []
   if (!question.text.trim()) problems.push('Escreva o enunciado da pergunta.')
   if (second && !question.translatedText.trim()) problems.push(`Escreva o enunciado em ${languageName(second)}.`)
-  if (!Number.isInteger(question.points) || question.points < 1) {
+  const split = splitPointsOf(question)
+  const values = split ? [question.points, split.song, split.artist] : [question.points]
+  if (values.some((value) => !Number.isInteger(value) || value < 1)) {
     problems.push('A pontuação precisa ser um número inteiro maior que zero.')
+  } else if (split && question.points <= Math.max(split.song, split.artist)) {
+    problems.push('Acertar a música e o artista precisa valer mais do que acertar só um deles.')
   }
   const time = validateTimeLimit(question.timeLimit)
   if (time) problems.push(time)
@@ -45,7 +50,11 @@ export function validateQuestion(question: Question, second: Language | null = n
     if (!Number.isInteger(question.clipDuration) || question.clipDuration < 1 || question.clipDuration > MAX_CLIP_DURATION) {
       problems.push(`O trecho precisa tocar entre 1 segundo e ${MAX_CLIP_DURATION / 60} minutos, em segundos inteiros.`)
     }
-    if (![question.songTitle, question.artist, question.album].some((value) => value.trim())) {
+    if (split) {
+      if (!question.songTitle.trim() || !question.artist.trim()) {
+        problems.push('Para pontuar música e artista separados, preencha os dois na resposta.')
+      }
+    } else if (![question.songTitle, question.artist, question.album].some((value) => value.trim())) {
       problems.push('Preencha a resposta: pelo menos a música, o artista ou o álbum.')
     }
   } else if (!question.answer.trim()) {

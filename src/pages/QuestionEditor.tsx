@@ -1,9 +1,11 @@
 import { changeQuestionKind } from '../quiz/factory'
+import { splitPointsOf } from '../quiz/structure'
 import { languageName, languageTag } from '../quiz/languages'
 import BilingualField, { type EditorLanguages } from './BilingualField'
 import type { Question, QuestionKind } from '../quiz/types'
 import MediaField from './MediaField'
 import MusicQuestionFields from './MusicQuestionFields'
+import { PointsField, SplitPointsFields } from './PointsFields'
 import TimeLimitField from './TimeLimitField'
 import { MAX_OPTIONS, MIN_OPTIONS } from '../quiz/types'
 
@@ -112,17 +114,13 @@ export default function QuestionEditor({
             </label>
           ))}
         </fieldset>
-        <label className="field points">
-          <span>Pontos</span>
-          <input
-            type="number"
-            min={1}
-            step={1}
-            value={Number.isNaN(question.points) ? '' : question.points}
-            onChange={(event) => onChange({ ...question, points: event.target.valueAsNumber })}
-          />
-        </label>
+        {/* Na pontuação por partes, os três valores ficam juntos, no quadro dela. */}
+        {!splitPointsOf(question) && (
+          <PointsField label="Pontos" value={question.points} onChange={(points) => onChange({ ...question, points })} />
+        )}
       </div>
+
+      {question.kind === 'music' && <SplitPointsFields question={question} onChange={onChange} />}
 
       <TimeLimitField
         label="Cronômetro"

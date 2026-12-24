@@ -70,7 +70,7 @@ function gameFor(scenario: Scenario, second: Language | null): Results {
     }
     correct[question.id] = teams.filter((_, i) => hit(i)).map((team) => team.id)
   })
-  return { quiz, teams, correct }
+  return { quiz, teams, correct, partial: {} }
 }
 
 export default function PodiumLab() {

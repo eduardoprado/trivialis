@@ -16,6 +16,7 @@ Não há back-end nem conta de usuário: tudo roda e fica salvo no próprio nave
   - **Múltipla escolha**, com 2 a 6 alternativas e uma correta;
   - **Resposta aberta**;
   - **"Qual é a música?"**: um trecho de um vídeo do YouTube ou de um arquivo de áudio, marcado por início e duração (o `?t=1m30s` do link já preenche o início). A resposta mostra música, artista, álbum, ano e capa (sem capa, vale a miniatura do vídeo). O editor toca uma prévia e avisa quando o vídeo não pode tocar fora do YouTube, quando o link é de um clipe ou quando o trecho passa do fim.
+  Dá para **pontuar música e artista separados**: você escolhe quanto vale acertar só a música, só o artista ou os dois.
 - Pontuação por pergunta, reordenação e duplicação de perguntas.
 - **Imagem ou música** opcional em qualquer pergunta (até 25 MB), com prévia, troca e remoção.
 - **Cronômetro** em três níveis: padrão do quiz, da seção ou da pergunta; cada nível pode herdar o tempo do nível de cima ou ficar sem cronômetro.

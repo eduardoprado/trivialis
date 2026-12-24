@@ -5,7 +5,7 @@ import type { Game } from '../../game/types'
 import { languageTag, SCREEN_WORDS, secondLanguage, translationOf } from '../../quiz/languages'
 import { useQuizzes } from '../../quiz/storage'
 import type { Language, Quiz } from '../../quiz/types'
-import { allQuestions, describeLimit, musicAnswerLines, questionTimeLimit, sectionName } from '../../quiz/structure'
+import { allQuestions, describeLimit, musicAnswerLines, questionTimeLimit, sectionName, splitPointsOf } from '../../quiz/structure'
 import Countdown from '../play/Countdown'
 import FinalScreen from './FinalScreen'
 import { musicWindow, sequenceDone, sequenceFor, visibleOptions } from '../../game/sequence'
@@ -176,6 +176,8 @@ function QuestionView({ game }: { game: Game }) {
   const timerStarted = timer !== null && (timer.endsAt === null || timer.endsAt - now <= timer.remainingMs)
   const { second, words, words2 } = screenLanguages(game.quiz)
   const number = game.current + 1
+  const split = splitPointsOf(question)
+  const pointsText = (w: ScreenWords) => (split ? w.splitPoints(split.song, split.artist, question.points) : w.points(question.points))
   const translatedQuestion = second ? translationOf(question.text, question.translatedText) : null
 
   return (
@@ -193,8 +195,8 @@ function QuestionView({ game }: { game: Game }) {
           {words2 && <span className="ps-second"> · {words2.question(number, entries.length)}</span>}
         </span>
         <span>
-          {words.points(question.points)}
-          {words2 && <span className="ps-second"> · {words2.points(question.points)}</span>}
+          {pointsText(words)}
+          {words2 && <span className="ps-second"> · {pointsText(words2)}</span>}
         </span>
       </header>
 

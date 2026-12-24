@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { clearGame, saveGame } from '../../game/storage'
-import type { Game } from '../../game/types'
+import { questionScore } from '../../game/score'
+import type { Game, PartialHit } from '../../game/types'
 import { navigate, paths } from '../../router'
 import { askConfirm } from '../../ui/confirm'
 import { languageTag, secondLanguage, translationOf } from '../../quiz/languages'
-import { allQuestions, describeLimit, musicAnswerLines, questionTimeLimit, sectionName } from '../../quiz/structure'
+import { allQuestions, describeLimit, musicAnswerLines, questionTimeLimit, sectionName, splitPointsOf } from '../../quiz/structure'
 import { unlockAudio } from '../../ui/beep'
 import { advanceTo, enterQuestion, enterSection, musicWindow, opensSection, sequenceDone, sequenceFor, skipSequence, visibleOptions } from '../../game/sequence'
 import { isRunning, pauseTimer as pause, startTimer as start } from '../../game/timer'
@@ -26,6 +27,7 @@ export default function GameQuestion({ game }: { game: Game }) {
   const { question, section, sectionIndex } = entries[current]
   const isLast = current === entries.length - 1
   const hitIds = game.correct[question.id] ?? []
+  const split = splitPointsOf(question)
   const limit = questionTimeLimit(quiz, section, question)
   const timer = game.timer?.questionId === question.id ? game.timer : null
   const firstOfSection = current === 0 || entries[current - 1].sectionIndex !== sectionIndex
@@ -110,6 +112,24 @@ export default function GameQuestion({ game }: { game: Game }) {
   function toggleHit(teamId: string) {
     const next = hitIds.includes(teamId) ? hitIds.filter((id) => id !== teamId) : [...hitIds, teamId]
     update({ correct: { ...game.correct, [question.id]: next } })
+  }
+
+  /** As partes que o time acertou; as duas juntas contam como acerto completo. */
+  function hasPart(teamId: string, part: PartialHit) {
+    return hitIds.includes(teamId) || game.partial[question.id]?.[teamId] === part
+  }
+
+  function togglePart(teamId: string, part: PartialHit) {
+    const other: PartialHit = part === 'song' ? 'artist' : 'song'
+    const now = !hasPart(teamId, part)
+    const hasOther = hasPart(teamId, other)
+    const { [teamId]: _removed, ...partial } = game.partial[question.id] ?? {}
+    if (now !== hasOther) partial[teamId] = now ? part : other
+    const others = hitIds.filter((id) => id !== teamId)
+    update({
+      correct: { ...game.correct, [question.id]: now && hasOther ? [...others, teamId] : others },
+      partial: { ...game.partial, [question.id]: partial },
+    })
   }
 
   async function handleEnd() {
@@ -205,7 +225,7 @@ export default function GameQuestion({ game }: { game: Game }) {
                 </p>
               )}
               <p className="question-count">
-                Pergunta {current + 1} de {entries.length} · {question.points} {question.points === 1 ? 'ponto' : 'pontos'}
+                Pergunta {current + 1} de {entries.length} · {split ? `música ${split.song}, artista ${split.artist}, os dois ${question.points} pontos` : `${question.points} ${question.points === 1 ? 'ponto' : 'pontos'}`}
                 {limit !== null && ` · ${describeLimit(limit)}`}
               </p>
               <h1 className="question-text">{question.text}</h1>
@@ -313,24 +333,59 @@ export default function GameQuestion({ game }: { game: Game }) {
 
           {revealed && (
             <fieldset className="hits">
-              <legend>Quem acertou?</legend>
-              <div className="hit-buttons">
-                {game.teams.map((team) => {
-                  const hit = hitIds.includes(team.id)
-                  return (
-                    <button
-                      key={team.id}
-                      type="button"
-                      className={`button hit${hit ? ' on' : ''}`}
-                      aria-pressed={hit}
-                      onClick={() => toggleHit(team.id)}
-                    >
-                      {hit ? '✓ ' : ''}
-                      {team.name}
-                    </button>
-                  )
-                })}
-              </div>
+              <legend>{split ? 'Quem acertou o quê?' : 'Quem acertou?'}</legend>
+              {split ? (
+                <ul className="split-hits">
+                  {game.teams.map((team) => {
+                    const score = questionScore(game, question, team.id)
+                    return (
+                      <li key={team.id}>
+                        <span className="team-name">{team.name}</span>
+                        {(
+                          [
+                            ['song', 'Música'],
+                            ['artist', 'Artista'],
+                          ] as [PartialHit, string][]
+                        ).map(([part, label]) => {
+                          const on = hasPart(team.id, part)
+                          return (
+                            <button
+                              key={part}
+                              type="button"
+                              className={`button hit${on ? ' on' : ''}`}
+                              aria-pressed={on}
+                              aria-label={`${label}: ${team.name}`}
+                              onClick={() => togglePart(team.id, part)}
+                            >
+                              {on ? '✓ ' : ''}
+                              {label}
+                            </button>
+                          )
+                        })}
+                        <span className={`split-score${score > 0 ? '' : ' muted'}`}>{score > 0 ? `+${score}` : '0'}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <div className="hit-buttons">
+                  {game.teams.map((team) => {
+                    const hit = hitIds.includes(team.id)
+                    return (
+                      <button
+                        key={team.id}
+                        type="button"
+                        className={`button hit${hit ? ' on' : ''}`}
+                        aria-pressed={hit}
+                        onClick={() => toggleHit(team.id)}
+                      >
+                        {hit ? '✓ ' : ''}
+                        {team.name}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </fieldset>
           )}
 

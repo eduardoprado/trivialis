@@ -1,5 +1,5 @@
 import { allQuestions, type QuestionEntry } from '../quiz/structure'
-import { rank, type Results } from './score'
+import { questionScore, rank, type Results } from './score'
 import type { Team } from './types'
 
 /** Posição de cada time depois de cada pergunta, para o gráfico de linhas. */
@@ -11,9 +11,8 @@ export function rankTimeline(game: Results): RankPoint[][] {
   const scores = game.teams.map(() => 0)
   const timeline: RankPoint[][] = game.teams.map(() => [])
   for (const { question } of entries) {
-    const hits = game.correct[question.id] ?? []
     game.teams.forEach((team, i) => {
-      if (hits.includes(team.id)) scores[i] += question.points
+      scores[i] += questionScore(game, question, team.id)
     })
     const ranked = rank(game.teams.map((team, i) => ({ team, score: scores[i], hits: 0, bySection: [], position: 0 })))
     game.teams.forEach((team, i) => {
@@ -39,10 +38,7 @@ export function sectionScores(game: Results): SectionScores[] {
       .map((team, teamIndex) => ({
         teamIndex,
         team,
-        score: section.questions.reduce(
-          (sum, question) => sum + (game.correct[question.id]?.includes(team.id) ? question.points : 0),
-          0,
-        ),
+        score: section.questions.reduce((sum, question) => sum + questionScore(game, question, team.id), 0),
       }))
       .sort((a, b) => b.score - a.score || a.teamIndex - b.teamIndex)
     return { sectionIndex, max, rows }

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { parseQuiz } from '../quiz/storage'
 import { questionCount } from '../quiz/structure'
-import type { Game, Team, TimerState } from './types'
+import type { Game, PartialHit, Team, TimerState } from './types'
 
 const STORAGE_KEY = 'trivialis:games:v1'
 
@@ -29,6 +29,18 @@ function parseSequence(raw: unknown): Game['sequence'] {
   return { questionId: s.questionId, startedAt: typeof s.startedAt === 'number' ? s.startedAt : null }
 }
 
+/** Partidas salvas antes da pontuação por partes não têm este campo. */
+function parsePartial(raw: unknown): Game['partial'] {
+  const partial: Game['partial'] = {}
+  if (!raw || typeof raw !== 'object') return partial
+  for (const [questionId, teams] of Object.entries(raw)) {
+    if (!teams || typeof teams !== 'object') continue
+    const hits = Object.entries(teams).filter((entry): entry is [string, PartialHit] => entry[1] === 'song' || entry[1] === 'artist')
+    partial[questionId] = Object.fromEntries(hits)
+  }
+  return partial
+}
+
 function parseGame(raw: unknown): Game | null {
   if (!raw || typeof raw !== 'object') return null
   const g = raw as Record<string, unknown>
@@ -47,6 +59,7 @@ function parseGame(raw: unknown): Game | null {
     current: Math.min(Math.max(0, Math.floor(g.current)), questionCount(quiz) - 1),
     revealed: g.revealed === true,
     correct,
+    partial: parsePartial(g.partial),
     finished: g.finished === true,
     podiumStage: typeof g.podiumStage === 'number' && g.podiumStage >= 0 ? Math.floor(g.podiumStage) : 0,
     startedAt: typeof g.startedAt === 'number' ? g.startedAt : Date.now(),

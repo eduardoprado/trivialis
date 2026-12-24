@@ -46,6 +46,7 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
       quiz: snapshot,
       teams: named,
       correct: {},
+      partial: {},
       finished: false,
       podiumStage: 0,
       startedAt: Date.now(),

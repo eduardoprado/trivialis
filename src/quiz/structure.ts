@@ -1,4 +1,4 @@
-import type { MusicQuestion, Question, Quiz, Section } from './types'
+import type { MusicQuestion, Question, Quiz, Section, SplitPoints } from './types'
 
 export type QuestionEntry = {
   question: Question
@@ -19,6 +19,11 @@ export function questionCount(quiz: Quiz): number {
 
 export function totalPoints(quiz: Quiz): number {
   return allQuestions(quiz).reduce((sum, { question }) => sum + (Number.isFinite(question.points) ? question.points : 0), 0)
+}
+
+/** A pontuação por partes da pergunta, ou null se ela só vale por inteiro. */
+export function splitPointsOf(question: Question): SplitPoints | null {
+  return question.kind === 'music' && question.splitPoints.enabled ? question.splitPoints : null
 }
 
 export function sectionName(section: Section, index: number): string {

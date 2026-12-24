@@ -21,6 +21,9 @@ export type RevealSequence = {
   startedAt: number | null
 }
 
+/** O que o time acertou quando não acertou tudo, na pergunta de música com pontuação por partes. */
+export type PartialHit = 'song' | 'artist'
+
 /** O que a tela dos jogadores mostra durante a partida. */
 export type AudienceView = 'question' | 'scoreboard' | 'section'
 
@@ -30,8 +33,10 @@ export type Game = {
   teams: Team[]
   current: number
   revealed: boolean
-  /** Para cada pergunta, os ids dos times que acertaram. */
+  /** Para cada pergunta, os ids dos times que acertaram (tudo, na pontuação por partes). */
   correct: Record<string, string[]>
+  /** Para cada pergunta com pontuação por partes, os times que acertaram só uma delas. */
+  partial: Record<string, Record<string, PartialHit>>
   finished: boolean
   /**
    * Revelação do pódio na tela dos jogadores, depois do fim: 0 é o suspense, e cada passo

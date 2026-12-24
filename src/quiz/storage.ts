@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { AutoReveal, Language, Languages, Question, QuestionMedia, Quiz, Section, TimeLimit } from './types'
-import { DEFAULT_AUTO_REVEAL, DEFAULT_CLIP_DURATION, DEFAULT_LANGUAGES, LANGUAGES } from './types'
+import type { AutoReveal, Language, Languages, Question, QuestionMedia, Quiz, Section, SplitPoints, TimeLimit } from './types'
+import { DEFAULT_AUTO_REVEAL, DEFAULT_CLIP_DURATION, DEFAULT_LANGUAGES, DEFAULT_SPLIT_POINTS, LANGUAGES } from './types'
 
 const STORAGE_KEY = 'trivialis:quizzes:v1'
 
@@ -49,6 +49,17 @@ function parseMedia(raw: unknown): QuestionMedia | null {
   return { id: m.id, kind: m.kind, name: stringOr(m.name) }
 }
 
+/** Quizzes salvos antes da pontuação por partes não têm este campo: ela fica desligada. */
+function parseSplitPoints(raw: unknown): SplitPoints {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_SPLIT_POINTS }
+  const s = raw as Record<string, unknown>
+  return {
+    enabled: s.enabled === true,
+    song: typeof s.song === 'number' ? s.song : DEFAULT_SPLIT_POINTS.song,
+    artist: typeof s.artist === 'number' ? s.artist : DEFAULT_SPLIT_POINTS.artist,
+  }
+}
+
 function parseQuestion(raw: unknown): Question | null {
   if (!raw || typeof raw !== 'object') return null
   const q = raw as Record<string, unknown>
@@ -78,6 +89,7 @@ function parseQuestion(raw: unknown): Question | null {
       ...base,
       media: null,
       kind: 'music',
+      splitPoints: parseSplitPoints(q.splitPoints),
       source: q.source === 'file' ? 'file' : 'youtube',
       youtubeUrl: stringOr(q.youtubeUrl),
       audio: parseMedia(q.audio),

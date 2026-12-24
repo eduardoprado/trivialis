@@ -31,6 +31,8 @@ export function translationOf(original: string, translated: string): string | nu
 export type ScreenWords = {
   question: (n: number, total: number) => string
   points: (n: number) => string
+  /** Pontuação por partes da pergunta de música. */
+  splitPoints: (song: number, artist: number, both: number) => string
   answer: string
   writeAnswer: string
   /** Aviso para ouvir a música da pergunta. */
@@ -57,6 +59,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
   pt: {
     question: (n, total) => `Pergunta ${n} de ${total}`,
     points: (n) => `${n} ${n === 1 ? 'ponto' : 'pontos'}`,
+    splitPoints: (song, artist, both) => `Música: ${song} · Artista: ${artist} · Os dois: ${both}`,
     answer: 'Resposta',
     writeAnswer: 'Escrevam a resposta!',
     listen: 'Ouçam!',
@@ -79,6 +82,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
   en: {
     question: (n, total) => `Question ${n} of ${total}`,
     points: (n) => `${n} ${n === 1 ? 'point' : 'points'}`,
+    splitPoints: (song, artist, both) => `Song: ${song} · Artist: ${artist} · Both: ${both}`,
     answer: 'Answer',
     writeAnswer: 'Write down your answer!',
     listen: 'Listen!',
@@ -101,6 +105,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
   es: {
     question: (n, total) => `Pregunta ${n} de ${total}`,
     points: (n) => `${n} ${n === 1 ? 'punto' : 'puntos'}`,
+    splitPoints: (song, artist, both) => `Canción: ${song} · Artista: ${artist} · Ambos: ${both}`,
     answer: 'Respuesta',
     writeAnswer: '¡Escriban la respuesta!',
     listen: '¡Escuchen!',
@@ -123,6 +128,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
   fr: {
     question: (n, total) => `Question ${n} sur ${total}`,
     points: (n) => `${n} ${n === 1 ? 'point' : 'points'}`,
+    splitPoints: (song, artist, both) => `Titre: ${song} · Artiste: ${artist} · Les deux: ${both}`,
     answer: 'Réponse',
     writeAnswer: 'Écrivez votre réponse !',
     listen: 'Écoutez !',
@@ -145,6 +151,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
   it: {
     question: (n, total) => `Domanda ${n} di ${total}`,
     points: (n) => `${n} ${n === 1 ? 'punto' : 'punti'}`,
+    splitPoints: (song, artist, both) => `Canzone: ${song} · Artista: ${artist} · Entrambi: ${both}`,
     answer: 'Risposta',
     writeAnswer: 'Scrivete la risposta!',
     listen: 'Ascoltate!',
@@ -167,6 +174,7 @@ export const SCREEN_WORDS: Record<Language, ScreenWords> = {
   de: {
     question: (n, total) => `Frage ${n} von ${total}`,
     points: (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`,
+    splitPoints: (song, artist, both) => `Titel: ${song} · Interpret: ${artist} · Beides: ${both}`,
     answer: 'Antwort',
     writeAnswer: 'Schreibt eure Antwort auf!',
     listen: 'Hört zu!',
