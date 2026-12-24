@@ -108,6 +108,8 @@ function parseSection(raw: unknown): Section | null {
     id: s.id,
     title: stringOr(s.title),
     translatedTitle: stringOr(s.translatedTitle),
+    description: stringOr(s.description),
+    translatedDescription: stringOr(s.translatedDescription),
     timeLimit: parseTimeLimit(s.timeLimit),
     questions,
   }
@@ -141,7 +143,7 @@ export function parseQuiz(raw: unknown): Quiz | null {
     // Quizzes salvos antes das seções tinham só uma lista de perguntas: viram uma seção sem título.
     const questions = parseQuestions(q.questions)
     if (!questions) return null
-    sections = [{ id: `${q.id}-s1`, title: '', translatedTitle: '', timeLimit: 'inherit', questions }]
+    sections = [{ id: `${q.id}-s1`, title: '', translatedTitle: '', description: '', translatedDescription: '', timeLimit: 'inherit', questions }]
   }
 
   const quizLimit = parseTimeLimit(q.timeLimit)

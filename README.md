@@ -11,7 +11,7 @@ Não há back-end nem conta de usuário: tudo roda e fica salvo no próprio nave
 ### Montar o quiz
 
 - Criar, editar e excluir quizzes, com título e descrição. Com a lista vazia, dá para começar pelo quiz de exemplo (bilíngue, português e inglês).
-- Dividir o quiz em **seções temáticas** (rodadas): criar, renomear, reordenar e mover perguntas entre elas.
+- Dividir o quiz em **seções temáticas** (rodadas): criar, renomear, reordenar e mover perguntas entre elas. Cada seção pode ter uma descrição, que aparece na tela do tema.
 - Três tipos de pergunta:
   - **Múltipla escolha**, com 2 a 6 alternativas e uma correta;
   - **Resposta aberta**;
@@ -20,11 +20,12 @@ Não há back-end nem conta de usuário: tudo roda e fica salvo no próprio nave
 - **Imagem ou música** opcional em qualquer pergunta (até 25 MB), com prévia, troca e remoção.
 - **Cronômetro** em três níveis: padrão do quiz, da seção ou da pergunta; cada nível pode herdar o tempo do nível de cima ou ficar sem cronômetro.
 - **Revelação automática** (opcional): aparece só o enunciado, depois as alternativas uma a uma, e então o cronômetro começa sozinho. Os tempos (padrão: 3 s e 1,5 s) ficam nas configurações avançadas.
-- **Quiz bilíngue** (opcional): título, seções, enunciados, alternativas e respostas em duas línguas, entre português, inglês, espanhol, francês, italiano e alemão. A segunda língua aparece em itálico e em outra cor; tradução vazia de alternativa ou resposta vale a original.
+- **Quiz bilíngue** (opcional): título, seções (tema e descrição), enunciados, alternativas e respostas em duas línguas, entre português, inglês, espanhol, francês, italiano e alemão. A segunda língua aparece em itálico e em outra cor; tradução vazia de alternativa ou resposta vale a original.
 
 ### Conduzir a partida
 
 - Cadastrar os times, mostrar uma pergunta por vez, revelar a resposta, marcar quem acertou e acompanhar o placar.
+- Cada seção abre com a **tela do tema**, com a descrição, se houver; a primeira pergunta só aparece quando quem apresenta avança. No quiz bilíngue com descrição, as duas línguas ficam lado a lado.
 - **Duas telas**: a de controle, de quem apresenta, e a dos jogadores, uma janela só de exibição para projetar ou compartilhar. A dos jogadores acompanha a de controle sozinha, desde que as duas estejam abertas **no mesmo navegador e no mesmo computador**. Quem apresenta escolhe o que ela mostra (pergunta, placar ou tema da seção), vê a resposta certa antes de revelar e já enxerga a próxima pergunta.
 - Imagens aparecem grandes na tela dos jogadores; músicas tocam na tela de controle, enquanto os jogadores veem o aviso "Ouçam!" com o progresso do trecho.
 - Atalhos: **→** e **←** avançam e voltam; **espaço** inicia e pausa o cronômetro, que bipa ao terminar.

@@ -89,6 +89,17 @@ export default function SectionEditor({
           onChange={setTimeLimit}
         />
       </div>
+      <BilingualField
+        label="Descrição do tema (opcional)"
+        languages={languages}
+        rows={2}
+        value={section.description}
+        translated={section.translatedDescription}
+        placeholder="Aparece na tela do tema, antes da primeira pergunta da seção"
+        translatedPlaceholder={languages.second ? `A descrição em ${languageName(languages.second)} (opcional)` : undefined}
+        onChange={(description) => onChange({ ...section, description })}
+        onTranslatedChange={(translatedDescription) => onChange({ ...section, translatedDescription })}
+      />
       {overrides > 0 && (
         <p className="section-note muted">
           {overrides === 1 ? '1 pergunta tem' : `${overrides} perguntas têm`} cronômetro próprio.{' '}

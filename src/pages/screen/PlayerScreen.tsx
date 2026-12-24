@@ -118,14 +118,41 @@ function SectionIntro({ game }: { game: Game }) {
   const { second, words, words2 } = screenLanguages(game.quiz)
   const total = game.quiz.sections.length
   const count = section.questions.length
+  const name = sectionName(section, sectionIndex)
+  const description = section.description.trim()
+  const translatedTitle = second && section.title.trim() ? translationOf(section.title, section.translatedTitle) : null
+  const translatedDescription = second && description ? translationOf(description, section.translatedDescription) : null
+  // Com descrição, cada língua ganha a sua coluna; só com o tema, a tradução fica embaixo.
+  const sideBySide = description !== '' && (translatedTitle !== null || translatedDescription !== null)
   return (
-    <main className="ps-center">
+    <main className={`ps-center ps-section${description.length > 220 ? ' long' : ''}`}>
       <p className="ps-kicker">
         {words.section(sectionIndex + 1, total)}
         {words2 && <span className="ps-second"> · {words2.section(sectionIndex + 1, total)}</span>}
       </p>
-      <h1 className="ps-huge">{sectionName(section, sectionIndex)}</h1>
-      <Second lang={second} original={section.title} text={section.title.trim() ? section.translatedTitle : ''} className="ps-huge-second" />
+      {sideBySide ? (
+        <div className="ps-section-columns">
+          <div>
+            <h1 className="ps-section-title">{name}</h1>
+            <p className="ps-section-description">{description}</p>
+          </div>
+          <div className="ps-second" lang={second ?? undefined}>
+            {/* Tema igual nas duas línguas se repete, para as colunas ficarem alinhadas. */}
+            <p className="ps-section-title">{translatedTitle ?? name}</p>
+            {translatedDescription && <p className="ps-section-description">{translatedDescription}</p>}
+          </div>
+        </div>
+      ) : (
+        <>
+          <h1 className="ps-huge">{name}</h1>
+          {translatedTitle && (
+            <span className="ps-huge-second" lang={second ?? undefined}>
+              {translatedTitle}
+            </span>
+          )}
+          {description && <p className="ps-section-description">{description}</p>}
+        </>
+      )}
       <p className="ps-detail">
         {words.questions(count)}
         {words2 && <span className="ps-second"> · {words2.questions(count)}</span>}

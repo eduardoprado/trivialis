@@ -41,7 +41,7 @@ export function createQuestion(kind: QuestionKind): Question {
 }
 
 export function createSection(withQuestion = true): Section {
-  return { id: newId(), title: '', translatedTitle: '', timeLimit: 'inherit', questions: withQuestion ? [createQuestion('multiple')] : [] }
+  return { id: newId(), title: '', translatedTitle: '', description: '', translatedDescription: '', timeLimit: 'inherit', questions: withQuestion ? [createQuestion('multiple')] : [] }
 }
 
 export function createQuiz(): Quiz {

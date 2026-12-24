@@ -168,6 +168,8 @@ export default function QuizEditor({ initial, isNew }: Props) {
         ...section,
         title: section.title.trim(),
         translatedTitle: section.translatedTitle.trim(),
+        description: section.description.trim(),
+        translatedDescription: section.translatedDescription.trim(),
       })),
     })
     navigate(paths.home)
