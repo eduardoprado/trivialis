@@ -1,4 +1,4 @@
-import { allQuestions, questionTimeLimit } from '../quiz/structure'
+import { allQuestions, hasSectionIntro, questionTimeLimit } from '../quiz/structure'
 import type { Question, Quiz } from '../quiz/types'
 import { MUSIC_LEAD_SECONDS } from '../quiz/types'
 import type { Game, RevealSequence } from './types'
@@ -76,6 +76,30 @@ export function enterQuestion(game: Pick<Game, 'quiz'>, index: number, now = Dat
     sequence: { questionId: question.id, startedAt: now },
     timer: limit === null ? null : { questionId: question.id, remainingMs: limit * 1000, endsAt: startsAt + limit * 1000 },
   }
+}
+
+/** Estado na tela do tema da seção: a pergunta espera, com revelação e cronômetro parados. */
+export function enterSection(game: Pick<Game, 'quiz'>, index: number): Partial<Game> {
+  const { question } = allQuestions(game.quiz)[index]
+  return {
+    current: index,
+    revealed: false,
+    audienceView: 'section',
+    timer: null,
+    sequence: hasSequence(game.quiz, question) ? { questionId: question.id, startedAt: null } : null,
+  }
+}
+
+/** A tela do tema vem antes desta pergunta? Sim, na primeira de cada seção. */
+export function opensSection(quiz: Quiz, index: number): boolean {
+  const entries = allQuestions(quiz)
+  const { section, sectionIndex } = entries[index]
+  return (index === 0 || entries[index - 1].sectionIndex !== sectionIndex) && hasSectionIntro(quiz, section)
+}
+
+/** Avança para a pergunta, passando antes pela tela do tema quando ela abre uma seção. */
+export function advanceTo(game: Pick<Game, 'quiz'>, index: number): Partial<Game> {
+  return opensSection(game.quiz, index) ? enterSection(game, index) : enterQuestion(game, index)
 }
 
 /** Pula para o fim da revelação: todas as alternativas na tela e o cronômetro começando agora. */

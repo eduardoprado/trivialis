@@ -25,6 +25,14 @@ export function sectionName(section: Section, index: number): string {
   return section.title.trim() || `Seção ${index + 1}`
 }
 
+/**
+ * A seção abre com a tela do tema? Só não abre quando não há o que mostrar: quiz de uma seção só,
+ * sem tema nem descrição.
+ */
+export function hasSectionIntro(quiz: Quiz, section: Section): boolean {
+  return quiz.sections.length > 1 || section.title.trim() !== '' || section.description.trim() !== ''
+}
+
 /** Tempo que vale para a seção: o dela ou o do quiz. Em segundos, ou null sem cronômetro. */
 export function sectionTimeLimit(quiz: Quiz, section: Section): number | null {
   const limit = section.timeLimit === 'inherit' ? quiz.timeLimit : section.timeLimit

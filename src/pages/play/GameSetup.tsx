@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { newId } from '../../quiz/factory'
 import { formatDuration, questionCount, questionTimeLimit, sectionName, totalPoints } from '../../quiz/structure'
 import type { Quiz } from '../../quiz/types'
-import { enterQuestion } from '../../game/sequence'
+import { advanceTo } from '../../game/sequence'
 import { saveGame } from '../../game/storage'
 import type { Team } from '../../game/types'
 import { paths } from '../../router'
@@ -55,7 +55,7 @@ export default function GameSetup({ quiz, initialTeams }: Props) {
       timer: null,
       sequence: null,
       audienceView: 'question',
-      ...enterQuestion({ quiz: snapshot }, 0),
+      ...advanceTo({ quiz: snapshot }, 0),
     })
   }
 

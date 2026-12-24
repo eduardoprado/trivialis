@@ -6,7 +6,7 @@ import { askConfirm } from '../../ui/confirm'
 import { languageTag, secondLanguage, translationOf } from '../../quiz/languages'
 import { allQuestions, describeLimit, musicAnswerLines, questionTimeLimit, sectionName } from '../../quiz/structure'
 import { unlockAudio } from '../../ui/beep'
-import { enterQuestion, musicWindow, sequenceDone, sequenceFor, skipSequence, visibleOptions } from '../../game/sequence'
+import { advanceTo, enterQuestion, enterSection, musicWindow, opensSection, sequenceDone, sequenceFor, skipSequence, visibleOptions } from '../../game/sequence'
 import { isRunning, pauseTimer as pause, startTimer as start } from '../../game/timer'
 import type { AudienceView } from '../../game/types'
 import { useNow } from '../../ui/useNow'
@@ -34,25 +34,34 @@ export default function GameQuestion({ game }: { game: Game }) {
   const now = useNow(sequence !== null)
   const shown = visibleOptions(quiz, question, sequence, now)
   const inSequence = sequence !== null && !sequenceDone(quiz, question, sequence, now)
+  const opening = opensSection(quiz, current)
+  /** A pergunta ainda não começou para os jogadores: eles veem o tema ou o placar, e nada está correndo. */
+  const waiting = !revealed && game.audienceView !== 'question' && timer === null && (sequence === null || sequence.startedAt === null)
+  /** Na tela do tema que abre a seção. */
+  const intro = waiting && opening && game.audienceView === 'section'
   const second = secondLanguage(quiz)
   /** Tradução para mostrar a quem apresenta, ou null. */
   const tr = (original: string, translated: string) => (second ? translationOf(original, translated) : null)
   const translatedQuestion = tr(question.text, question.translatedText)
   const translatedSection = section.title.trim() ? tr(section.title, section.translatedTitle) : null
+  const translatedDescription = tr(section.description, section.translatedDescription)
 
   function update(patch: Partial<Game>) {
     saveGame({ ...game, ...patch })
   }
 
-  // Avançar ou voltar sempre leva a tela dos jogadores de volta para a pergunta.
+  // Avançar ou voltar tira a tela dos jogadores do placar; a primeira pergunta de cada seção vem depois do tema.
   function forward() {
-    if (!revealed) update({ revealed: true, timer: pausedTimer(), sequence: null, audienceView: 'question' })
+    // Sem isto, avançar a partir do tema entregaria a resposta de uma pergunta que ninguém viu.
+    if (waiting) setView('question')
+    else if (!revealed) update({ revealed: true, timer: pausedTimer(), sequence: null, audienceView: 'question' })
     else if (isLast) update({ finished: true, podiumStage: 0, timer: null, sequence: null, audienceView: 'question' })
-    else update(enterQuestion(game, current + 1))
+    else update(advanceTo(game, current + 1))
   }
 
   function back() {
     if (revealed) update({ revealed: false, audienceView: 'question' })
+    else if (opening && !intro) update(enterSection(game, current))
     // Voltar para uma pergunta já jogada mostra a resposta, para dar para corrigir quem acertou.
     else if (current > 0) update({ current: current - 1, revealed: true, timer: null, sequence: null, audienceView: 'question' })
   }
@@ -119,7 +128,7 @@ export default function GameQuestion({ game }: { game: Game }) {
       if (event.key === ' ') {
         // Com cronômetro, espaço sempre o controla, mesmo com o foco num botão: o botão de avançar
         // muda de função ("Revelar resposta") e apertá-lo sem querer entregaria a resposta.
-        if (revealed || limit === null) return
+        if (revealed || intro || limit === null) return
         toggleTimer()
       } else if (event.key === 'ArrowRight') forward()
       else if (event.key === 'ArrowLeft') back()
@@ -130,7 +139,17 @@ export default function GameQuestion({ game }: { game: Game }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const forwardLabel = !revealed ? 'Revelar resposta' : isLast ? 'Ver resultado' : 'Próxima pergunta'
+  const forwardLabel = intro
+    ? 'Começar perguntas'
+    : waiting
+      ? 'Mostrar pergunta'
+      : !revealed
+        ? 'Revelar resposta'
+        : isLast
+          ? 'Ver resultado'
+          : opensSection(quiz, current + 1)
+            ? 'Próxima seção'
+            : 'Próxima pergunta'
   const progress = ((current + (revealed ? 1 : 0)) / entries.length) * 100
 
   return (
@@ -150,43 +169,66 @@ export default function GameQuestion({ game }: { game: Game }) {
 
       <div className="play-layout">
         <section className="card stage" aria-live="polite">
-          {quiz.sections.length > 1 && (
-            <p className={`section-label${firstOfSection && !revealed ? ' new' : ''}`}>
-              {firstOfSection && !revealed ? 'Nova seção: ' : ''}
-              {sectionName(section, sectionIndex)}
-              {translatedSection && (
-                <span className="second-text" lang={second ?? undefined}>
-                  {' '}
-                  · {translatedSection}
-                </span>
-              )}
-            </p>
-          )}
-          <p className="question-count">
-            Pergunta {current + 1} de {entries.length} · {question.points} {question.points === 1 ? 'ponto' : 'pontos'}
-            {limit !== null && ` · ${describeLimit(limit)}`}
-          </p>
-          <h1 className="question-text">{question.text}</h1>
-          {translatedQuestion && (
-            <p className="question-translation" lang={second ?? undefined}>
-              <span className="lang-tag" aria-hidden="true">
-                {languageTag(second!)}
-              </span>
-              {translatedQuestion}
-            </p>
-          )}
-
-          {question.media && <HostMedia key={question.media.id} media={question.media} />}
-
-          {question.kind === 'music' ? (
+          {intro ? (
             <>
-              {/* Montado também depois de revelar, para dar para tocar de novo; revelar para o trecho. */}
-              <MusicPlayer key={question.id} question={question} schedule={revealed ? null : musicWindow(quiz, question, sequence)} />
-              {revealed || game.hostSeesAnswer ? (
-                <HostMusicAnswer question={question} peek={!revealed} />
-              ) : (
-                <p className="open-answer muted">Qual é a música: os times escrevem a resposta.</p>
+              <p className="section-label new">
+                Tema da seção {sectionIndex + 1} de {quiz.sections.length}
+              </p>
+              <h1 className="question-text">{sectionName(section, sectionIndex)}</h1>
+              {translatedSection && (
+                <p className="question-translation" lang={second ?? undefined}>
+                  <span className="lang-tag" aria-hidden="true">
+                    {languageTag(second!)}
+                  </span>
+                  {translatedSection}
+                </p>
               )}
+              {section.description.trim() && <p className="section-description">{section.description}</p>}
+              {translatedDescription && (
+                <p className="section-description second-text" lang={second ?? undefined}>
+                  {translatedDescription}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              {quiz.sections.length > 1 && (
+                <p className={`section-label${firstOfSection && !revealed ? ' new' : ''}`}>
+                  {firstOfSection && !revealed ? 'Nova seção: ' : ''}
+                  {sectionName(section, sectionIndex)}
+                  {translatedSection && (
+                    <span className="second-text" lang={second ?? undefined}>
+                      {' '}
+                      · {translatedSection}
+                    </span>
+                  )}
+                </p>
+              )}
+              <p className="question-count">
+                Pergunta {current + 1} de {entries.length} · {question.points} {question.points === 1 ? 'ponto' : 'pontos'}
+                {limit !== null && ` · ${describeLimit(limit)}`}
+              </p>
+              <h1 className="question-text">{question.text}</h1>
+              {translatedQuestion && (
+                <p className="question-translation" lang={second ?? undefined}>
+                  <span className="lang-tag" aria-hidden="true">
+                    {languageTag(second!)}
+                  </span>
+                  {translatedQuestion}
+                </p>
+              )}
+
+              {question.media && <HostMedia key={question.media.id} media={question.media} />}
+
+              {question.kind === 'music' ? (
+                <>
+                  {/* Montado também depois de revelar, para dar para tocar de novo; revelar para o trecho. */}
+                  <MusicPlayer key={question.id} question={question} schedule={revealed ? null : musicWindow(quiz, question, sequence)} />
+                  {revealed || game.hostSeesAnswer ? (
+                    <HostMusicAnswer question={question} peek={!revealed} />
+                  ) : (
+                    <p className="open-answer muted">Qual é a música: os times escrevem a resposta.</p>
+                  )}
             </>
           ) : question.kind === 'multiple' ? (
             <ol className="answer-options">
@@ -292,15 +334,22 @@ export default function GameQuestion({ game }: { game: Game }) {
             </fieldset>
           )}
 
+            </>
+          )}
+
           <div className="stage-controls">
-            <button type="button" className="button" onClick={back} disabled={current === 0 && !revealed}>
+            <button type="button" className="button" onClick={back} disabled={current === 0 && !revealed && (intro || !opening)}>
               Voltar
             </button>
             <button type="button" className="button primary" onClick={forward}>
               {forwardLabel}
             </button>
           </div>
-          {next && (
+          {intro ? (
+            <p className="next-up muted">
+              <span>Primeira pergunta:</span> {question.text}
+            </p>
+          ) : next && (
             <p className="next-up muted">
               <span>A seguir{next.sectionIndex !== sectionIndex ? ` (nova seção: ${sectionName(next.section, next.sectionIndex)})` : ''}:</span>{' '}
               {next.question.text}

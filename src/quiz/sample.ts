@@ -62,6 +62,8 @@ export function createSampleQuiz(): Quiz {
         id: newId(),
         title: 'Ciência',
         translatedTitle: 'Science',
+        description: 'Do espaço ao corpo humano: planetas, elementos químicos e grandes cientistas.',
+        translatedDescription: 'From space to the human body: planets, chemical elements and great scientists.',
         timeLimit: 'inherit',
         questions: [
           multiple(
@@ -96,6 +98,8 @@ export function createSampleQuiz(): Quiz {
         id: newId(),
         title: 'Geografia',
         translatedTitle: 'Geography',
+        description: 'Uma volta ao mundo por oceanos, capitais, fronteiras e montanhas.',
+        translatedDescription: 'A trip around the world through oceans, capitals, borders and mountains.',
         timeLimit: 45,
         questions: [
           multiple(

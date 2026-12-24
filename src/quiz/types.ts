@@ -76,6 +76,9 @@ export type Section = {
   id: string
   title: string
   translatedTitle: string
+  /** Texto opcional da tela do tema. */
+  description: string
+  translatedDescription: string
   timeLimit: TimeLimit
   questions: Question[]
 }
