@@ -1219,15 +1219,31 @@ html.player-mode body {
 }
 
 .ps-options[data-count='3'],
-.ps-options[data-count='5'],
 .ps-options[data-count='6'] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Cinco alternativas: três em cima e duas mais largas embaixo, ocupando a linha toda. */
+.ps-options[data-count='5'] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.ps-options[data-count='5'] > .ps-option {
+  grid-column: span 2;
+}
+
+.ps-options[data-count='5'] > .ps-option:nth-child(n + 4) {
+  grid-column: span 3;
 }
 
 @media (max-width: 40rem) {
   .ps-options,
   .ps-options[data-count] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ps-options[data-count='5'] > .ps-option:nth-child(n) {
+    grid-column: auto;
   }
 }
 
